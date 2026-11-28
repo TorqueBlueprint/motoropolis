@@ -11,6 +11,15 @@ Este documento junta tudo o que falta para abrir o Motoropolis Online a toda a g
 
 Projeto de teste: Supabase **motoropolis-dev** (ref `bxjitnmvmjbampgyrsxf`). App OAuth Google "Motoropolis Online" em modo **Testing** (máx. 100 testers).
 
+> **Login sem supabase.co (Google Identity Services).** O login já não redireciona para o Supabase. Corre todo em `torqueblueprint.com`:
+> **passo 1** botão oficial "Sign in with Google" (GIS) → ID token com nonce → `signInWithIdToken` no Supabase (só `openid email profile`);
+> **passo 2** botão separado **"Link my YouTube channel"** → popup da Google com `youtube.readonly` → o token vai direto para a função
+> `link-youtube` (não é guardado). Assim os ecrãs da Google mostram **torqueblueprint.com** e o cliente OAuth **não precisa de nenhum
+> redirect URI** — só *Authorized JavaScript origins*: `https://torqueblueprint.com` (+ origens de teste `https://raw.githack.com`,
+> `http://localhost:8000`). Depois de testar, **apaga** o redirect URI `https://bxjitnmvmjbampgyrsxf.supabase.co/auth/v1/callback`.
+> A *URL Configuration* do Supabase deixou de contar para o login Google. Client id público: constante `GOOGLE_CLIENT_ID` no topo de
+> `src/online/online.js`.
+
 ---
 
 ## A. O que já está feito
@@ -63,7 +72,7 @@ Como o GitHub Pages serve os ficheiros: `tools/build.py`/`build_online.py` só r
 | Application home page | `https://torqueblueprint.com/online/` |
 | Application privacy policy link | `https://torqueblueprint.com/online/privacy.html` |
 | Application terms of service link | `https://torqueblueprint.com/online/terms.html` |
-| Authorized domains | `torqueblueprint.github.io`. A documentação do Supabase manda acrescentar também `<PROD_REF>.supabase.co` (domínio do callback). Se a verificação reclamar desse domínio (não o podes provar na Search Console), as saídas são o *Custom Domain* do Supabase (add-on pago) ou perguntar ao revisor; não dá para resolver só com ficheiros. |
+| Authorized domains | `torqueblueprint.com` (só este). **Não** acrescentes `supabase.co`: com o login GIS não há callback no Supabase, e a Google rejeita a verificação de marca com domínio supabase.co. Se ainda lá estiver, apaga-o (e o redirect URI do cliente OAuth). |
 | Developer contact information | o teu email |
 
 Regras da Google que já cumprimos: a página inicial é pública (não precisa de login), explica o que a app faz e tem link para a política de privacidade; a política está no mesmo domínio que a página inicial.
@@ -88,11 +97,11 @@ Cola isto (inglês) no campo "How will the scopes be used?":
 
 > Motoropolis Online is a free browser game for the community of the TorqueBlueprint YouTube channel. Players sign in with Google and their game identity is their YouTube channel.
 >
-> We request https://www.googleapis.com/auth/youtube.readonly for one purpose: to find out which YouTube channel belongs to the person signing in. Immediately after sign-in, our server makes a single call to the YouTube Data API channels.list with part=snippet and mine=true. From the response we store only the channel title and the channel thumbnail URL (to show the player as themselves in the game) and a SHA-256 hash of the channel ID (so that one YouTube channel can only have one game account). The raw channel ID is never stored, and the access token is not stored on our servers.
+> We request https://www.googleapis.com/auth/youtube.readonly for one purpose: to find out which YouTube channel belongs to the player. Sign-in itself uses only Google Sign-In (openid, email, profile). The YouTube permission is requested separately, only when the player clicks "Link my YouTube channel" (or "Refresh channel"); our server then makes a single call to the YouTube Data API channels.list with part=snippet and mine=true. From the response we store only the channel title and the channel thumbnail URL (to show the player as themselves in the game) and a SHA-256 hash of the channel ID (so that one YouTube channel can only have one game account). The raw channel ID is never stored, and the access token is not stored on our servers.
 >
 > We do not read videos, comments, subscriptions, analytics or any other YouTube data, and we never write to YouTube. No narrower scope exists that returns the authenticated user's own channel: the basic profile/email scopes do not identify the YouTube channel. The data is never sold, shared, used for advertising or used to train AI models, and users can delete their account and all stored data from inside the game at any time.
 
-Se perguntarem pelo `openid`, `email`, `profile`: "used by Google Sign-In (Supabase Auth) to create the account and sign the user in".
+Se perguntarem pelo `openid`, `email`, `profile`: "used by Google Sign-In (Google Identity Services on torqueblueprint.com; the ID token is verified by our auth backend) to create the account and sign the user in".
 
 ### C.4 Vídeo de demonstração (obrigatório para scopes sensíveis)
 
@@ -102,9 +111,9 @@ Guião / lista de planos:
 
 1. **(0:00) Página inicial** — abrir `https://torqueblueprint.com/online/`. Mostrar o nome "Motoropolis Online", o rodapé com **Privacy policy · Terms**. Clicar em Privacy policy, fazer scroll rápido até à secção 3 (uso do YouTube) e à frase "Limited Use"; voltar.
    Narração/legenda: *"This is Motoropolis Online, a free fan game of the TorqueBlueprint YouTube channel. Here is our privacy policy."*
-2. **(0:30) Sign in** — clicar **Sign in with YouTube**. No ecrã da Google, **clicar na barra de endereço e mostrar o URL** com `client_id=…apps.googleusercontent.com` (pausa de 2–3 s). Escolher a conta.
-3. **(0:50) Consentimento** — mostrar o ecrã com "Motoropolis Online" e a permissão **"View your YouTube account"**. Legenda: *"We request youtube.readonly only to identify which YouTube channel the user owns."* Clicar **Continue/Allow**.
-4. **(1:10) Uso dos dados** — de volta à página: mensagem "Welcome to Motoropolis Online, <canal>!" e o painel **My account** com o **nome e foto do canal**. Legenda: *"The channel title and picture are shown here. We also store a one-way hash of the channel ID so one channel = one account. Nothing else is read from YouTube, and nothing is ever posted."*
+2. **(0:30) Passo 1 — Sign in with Google** — clicar no botão Google (canto superior direito). Abre o popup da Google: **mostrar a barra de endereço do popup** (`accounts.google.com/…` com `client_id=71010951887-…apps.googleusercontent.com`) durante 2–3 s, e o texto "to continue to **torqueblueprint.com**" / "Motoropolis Online". Escolher a conta. Legenda: *"Step 1: Google Sign-In (name, email, profile picture) creates the account."*
+3. **(0:50) Passo 2 — Link my YouTube channel** — de volta à página, o painel mostra "Step 2 · Link your YouTube channel". Clicar **Link my YouTube channel**. No novo popup da Google, **mostrar outra vez a barra de endereço** com o `client_id` e o ecrã de consentimento com "Motoropolis Online" e a permissão **"View your YouTube account"**. Legenda: *"Step 2, separate and optional: we request youtube.readonly only to identify which YouTube channel the user owns."* Clicar **Continue/Allow**.
+4. **(1:10) Uso dos dados** — mensagem "Welcome to Motoropolis Online, <canal>!" e o painel **My account** com o **nome e foto do canal** (e o link "Refresh channel"). Legenda: *"The channel title and picture are shown here. We also store a one-way hash of the channel ID so one channel = one account. Nothing else is read from YouTube, and nothing is ever posted."*
 5. **(1:40) Jogo** — candidatar a um emprego júnior, **Collect today's salary**, mostrar o saldo e o histórico. Legenda: *"Game data: balance, history, job."*
 6. **(2:10) Apagar conta** — **Delete my account** → escrever DELETE → **Delete forever** → mensagem de conta apagada e página volta ao estado "Sign in". Legenda: *"Users can delete their account and all stored data at any time."*
 7. **(2:30) (Opcional) Revogar** — abrir `https://myaccount.google.com/permissions` e mostrar "Motoropolis Online" com a opção de remover acesso.
@@ -125,7 +134,7 @@ Passos completos com comandos e marcadores em **`tools/online_prod_deploy.md`**.
 1. **Com a tua aprovação, no próprio dia**: criar o projeto Supabase de produção (`motoropolis-prod`, região **eu-west-1 / Ireland**, mesma org `ahevdvhhyykrmvjzhkgj`). Gratuito = pausa após 7 dias sem atividade; com jogadores diários não pausa, mas o plano Pro (25 $/mês) evita pausas e dá backups diários.
 2. Aplicar as migrações **por ordem**: `20261128000001_online_phase1.sql` → `20261128000002_job_taken_counter.sql` → `20261128000003_account_delete.sql` (→ `youtube_data_refresh` se aprovada, com o número seguinte).
 3. Publicar as funções `link-youtube` e `delete-account` (ambas com verify_jwt ligado).
-4. Google: no cliente OAuth acrescentar o redirect `https://<PROD_REF>.supabase.co/auth/v1/callback`; no Supabase prod ligar o provider Google (Client ID + Secret), **desligar o Email provider**, configurar Site URL e Redirect URLs.
+4. Google: o cliente OAuth **não precisa de redirect URI** (só a origem `https://torqueblueprint.com`); no Supabase prod ligar o provider Google com o client id em **Client IDs** (skip nonce OFF) e **desligar o Email provider**. A URL Configuration já não conta para o login.
 5. Em `src/online/online.js` trocar **`SB_URL`** e **`SB_KEY`** (as duas constantes no topo do ficheiro) pelos valores do projeto de produção; correr `python3 tools/build.py` e `python3 tools/build.py --check`. O `account_delete.js` não tem constantes: segue automaticamente o projeto que o `online.js` usa.
 6. Commit + merge para `main` → GitHub Pages publica.
 7. Checklist (E).
@@ -135,8 +144,9 @@ Passos completos com comandos e marcadores em **`tools/online_prod_deploy.md`**.
 ## E. Checklist de lançamento
 
 - [ ] `privacy.html` e `terms.html` abrem no endereço público, sem `CONTACT_EMAIL` por preencher.
-- [ ] Ecrã de consentimento da Google mostra "Motoropolis Online", o logótipo e **sem** aviso "unverified app".
-- [ ] **Sign in** com uma conta nova → "Welcome to Motoropolis Online, <canal>!" → painel com nome/foto do canal, **$0**, Unemployed.
+- [ ] Ecrã de consentimento da Google mostra "Motoropolis Online", o logótipo, **torqueblueprint.com** (nunca supabase.co) e **sem** aviso "unverified app".
+- [ ] Cliente OAuth sem redirect URIs; Authorized domains só `torqueblueprint.com`.
+- [ ] **Sign in with Google** com uma conta nova → "Step 2" → **Link my YouTube channel** → "Welcome to Motoropolis Online, <canal>!" → painel com nome/foto do canal, **$0**, Unemployed.
 - [ ] **Season 1: toda a gente começa em $0** — no SQL editor da produção: `select count(*), sum(balance) from public.wallets;` → soma 0 antes do primeiro salário; `select count(*) from public.ledger;` → 0 no arranque.
 - [ ] **Apply** para um emprego júnior → o lugar fica ocupado (`taken` sobe).
 - [ ] **Collect today's salary** → saldo sobe, botão bloqueia até à meia-noite de Lisboa; segunda tentativa recusada.
