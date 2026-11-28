@@ -26,7 +26,7 @@ export const CFG={
  v8sport:{src:U+'chevrolet_corvette_c7.glb',removeMat:'^(CorvetteWingEmblem|LicensePlate_Frame|License_Plate|Shadow)$',cellPaint:{mat:'Car_Paint',cell:[24,0,8,8]}},
  sportsaloon:{src:U+'78812860-porsche_panamera_sport_turismo.glb',removeMat:'^Chassislicense11Mtl$',cellPaint:{mat:'Detatchdoorr60pivotcarpaint11Mtl',cell:[8,0,8,8]}},
  sport3:{src:U+'bmw_m3_g80_2025.glb',removeTree:'badge|logo',rename:{mat_237_41:'CarPaint'}},
- wrxsti:{src:'/home/claude/car_sources/z_a54f92de-2018_subaru_wrx_sti/x/scene.gltf',ref:'/home/claude/carhd_work/orig/rwd24.glb',removeMat:'Badge|ManufacturerPlate',removeTree:'Badge|ManufacturerPlate'},
+ wrxsti:{src:U+'ca1ed103-2018_subaru_wrx_sti.glb',ref:'/home/claude/carhd_work/orig/mach1.glb',len:4.6,removeMat:'CalliperBadge|BadgeA_Material|ManufacturerPlateA',removeTree:'CalliperBadge|Badge_Geo|ManufacturerPlate',rename:{subSubaru_WRXSTITNR0_2018PaintTNR_Material1:'paint'}},
  brz_zc6:{src:U+'a5272e4a-subaru_brz_zc6.glb',ref:'/home/claude/carhd_work/orig/rwd24.glb'},
 
  amgone:{src:U+'9fda3155-mercedes_amg_one.glb',removeMat:'^Decalchassis'},

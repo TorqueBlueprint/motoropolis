@@ -65,7 +65,7 @@ let best=null;for(const deg of (c.yaw!=null?[c.yaw]:[0,90,180,270])){const t=deg
 const nb0=bounds(doc);const {co,si}=best;const corners=[];for(const x of [nb0.mn[0],nb0.mx[0]])for(const z of [nb0.mn[2],nb0.mx[2]])corners.push([x*co+z*si,-x*si+z*co]);
 // rotation of a box is exact only at 90° steps (it is)
 const qmn=[Math.min(...corners.map(v=>v[0])),nb0.mn[1],Math.min(...corners.map(v=>v[1]))],qmx=[Math.max(...corners.map(v=>v[0])),nb0.mx[1],Math.max(...corners.map(v=>v[1]))];
-const s=oLen/(qmx[oLA]-qmn[oLA]);const cq=[(qmn[0]+qmx[0])/2,qmn[1],(qmn[2]+qmx[2])/2],co_=[(ob.mn[0]+ob.mx[0])/2,ob.mn[1],(ob.mn[2]+ob.mx[2])/2];
+const s=(c.len||oLen)/(qmx[oLA]-qmn[oLA]);const cq=[(qmn[0]+qmx[0])/2,qmn[1],(qmn[2]+qmx[2])/2],co_=[(ob.mn[0]+ob.mx[0])/2,ob.mn[1],(ob.mn[2]+ob.mx[2])/2];
 // M = T(co - s*cq) * S(s) * Ry   (column-major)
 const M=[s*co,0,-s*si,0, 0,s,0,0, s*si,0,s*co,0, co_[0]-s*cq[0],co_[1]-s*cq[1],co_[2]-s*cq[2],1];
 const sc=R.listScenes()[0];const root=doc.createNode(id+'_root').setMatrix(M);for(const ch of sc.listChildren()){sc.removeChild(ch);root.addChild(ch)}sc.addChild(root);
