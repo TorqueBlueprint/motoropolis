@@ -15,8 +15,6 @@ html[data-online] .hero h1 .on-h1{display:inline-block;margin-left:.25em;font-si
 .on-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;box-sizing:border-box;border:0;border-radius:10px;padding:0 16px;cursor:pointer;font:800 16px/1 var(--display,sans-serif);letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
 .on-btn:focus-visible,.on-x:focus-visible,.on-job button:focus-visible,.on-link:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .on-btn[disabled]{cursor:default;opacity:.55}
-.on-yt{background:#fff;color:#13233f;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.on-yt svg{flex:none;color:#e8322a}
 .on-chip{background:#0d2650;color:#fff;border:1px solid rgba(140,190,255,.45);padding:0 12px 0 6px}
 .on-chip img,.on-chip .on-ini{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;background:#2f69b3;display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--display,sans-serif)}
 .on-chip b{font:700 16px/1 var(--mono,monospace);letter-spacing:0;color:#ffd34d}
@@ -62,11 +60,33 @@ html[data-online] .hero h1 .on-h1{display:inline-block;margin-left:.25em;font-si
 .on-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid rgba(140,190,255,.2);padding-top:10px}
 .on-link{background:none;border:0;padding:6px 0;color:#b8cdea;font:600 14px/1 var(--body,sans-serif);text-decoration:underline;cursor:pointer}
 .on-quit{color:#ffb3aa}
-.on-signin{width:100%;background:#fff;color:#13233f;min-height:52px;font-size:18px}
+.on-gsi{display:flex;justify-content:center;min-height:44px;align-items:center}
+.on-gsi-top{min-height:0}
+.on-gsi iframe{color-scheme:light}
+/* look-alike Google button (demo mode / GIS not loaded / not configured): Google's light theme */
+.on-gbtn{background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:6px;font:600 15px/1 Roboto,var(--body,sans-serif);letter-spacing:.01em;text-transform:none;padding:0 14px;gap:10px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.on-sec>.on-gsi .on-gbtn{width:100%;max-width:360px;min-height:46px}
+.on-gbtn svg{flex:none}
+.on-step{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(140,190,255,.18)}
+.on-step-now{background:rgba(255,211,77,.08);border-color:rgba(255,211,77,.45)}
+.on-stepn{flex:none;width:28px;height:28px;border-radius:50%;background:#2b4b7c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 15px/1 var(--display,sans-serif)}
+.on-step-now .on-stepn{background:#ffd34d;color:#13233f}
+.on-stept{min-width:0}
+.on-stept b{display:block;font:800 16px/1.2 var(--display,sans-serif);letter-spacing:.03em;text-transform:uppercase}
+.on-stept small{display:block;color:#b8cdea;font-size:13px;line-height:1.35}
+.on-linkcard{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(232,50,42,.12);border:1px solid rgba(255,120,110,.5)}
+.on-linkcard h3{margin:0;font:800 16px/1.1 var(--display,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:#ffd2cd}
+.on-linkcard p{margin:0;color:#e3ecf8;font-size:14px}
+.on-link-yt{width:100%;background:#e8322a;color:#fff;box-shadow:0 4px 0 #a51f19;min-height:48px}
+.on-link-yt svg{color:#fff}
+.on-link-yt svg path{fill:#e8322a}
+.on-me small .on-refresh{padding:0;font-size:13px;color:#ffd34d}
+.on-refresh[disabled]{opacity:.5;cursor:default}
 .on-steps{margin:0;padding-left:20px;color:#d6e4f6;font-size:14px;display:flex;flex-direction:column;gap:4px}
 @media (max-width:700px){
   .on-top{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));right:max(22px, env(safe-area-inset-right,0px));z-index:55}
   .on-top .on-btn{min-height:40px;font-size:14px;padding:0 12px}
+  .on-top .on-gbtn{font-size:14px;padding:0 10px;gap:8px}
   .on-chip{padding:0 10px 0 4px}
   .on-panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:82vh;max-height:82dvh;border-radius:18px 18px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px))}
   .on-banner{font-size:13px;padding:7px 12px}

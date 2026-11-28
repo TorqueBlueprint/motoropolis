@@ -3,10 +3,22 @@
 Motoropolis Online lives at `/online/` (built by `tools/build_online.py` from the main page plus `src/online/`).
 The back end is the Supabase test project **motoropolis-dev** (ref `bxjitnmvmjbampgyrsxf`, region eu-west-1).
 The database, security rules and the `link-youtube` edge function are already deployed. The only thing missing
-is **Google sign-in**, which only the owner can set up. Until then the "Sign in with YouTube" button shows
-"Sign-in with YouTube is not open yet". You can still try the panel with fake data at `…/online/index.html?mock=1`.
+is **Google sign-in**, which only the owner can set up. You can try the two-step panel with fake data (no network) at
+`…/online/index.html?mock=1` (add `&mockstate=unlinked`, `expired` or `linked` to start further along).
 
-No secret goes into the repo. The Google **Client Secret** goes only into the Supabase dashboard.
+**How sign-in works now (Google Identity Services, no redirect):** everything runs on our own origin, so every Google
+screen says **torqueblueprint.com**, never `…supabase.co`.
+
+1. **Sign in with Google** — the official Google button (GIS) gives the page an ID token (with a nonce); the page hands it to
+   Supabase with `signInWithIdToken`. Scopes: only `openid email profile`.
+2. **Link my YouTube channel** — a separate click opens Google's popup asking for `youtube.readonly`; the short-lived access
+   token goes straight to the `link-youtube` edge function, which reads the channel once. The token is never stored.
+   Shown when the profile has no channel title (new account, or cleared by the 30-day rule); linked players get a small
+   **Refresh channel** link.
+
+The public client id is the constant `GOOGLE_CLIENT_ID` at the top of `src/online/online.js` (set to the owner's web client
+`71010951887-…apps.googleusercontent.com`). If it is set back to `'GOOGLE_CLIENT_ID_HERE'` the button says sign-in is not open.
+No secret goes into the repo.
 
 ---
 
@@ -32,39 +44,41 @@ No secret goes into the repo. The Google **Client Secret** goes only into the Su
 ## 3. OAuth client (Web application)
 
 1. **APIs & Services → Credentials → Create credentials → OAuth client ID** (or **Google Auth Platform → Clients → Create client**).
-2. Application type: **Web application**. Name: `Motoropolis Online (Supabase)`.
-3. **Authorized JavaScript origins** → add:
-   - `https://torqueblueprint.github.io`
-   - `https://raw.githack.com`
-4. **Authorized redirect URIs** → add exactly:
-   - `https://bxjitnmvmjbampgyrsxf.supabase.co/auth/v1/callback`
-5. **Create**. Copy the **Client ID** and **Client Secret** (keep the secret private; do not paste it in chat or in the repo).
+2. Application type: **Web application**. Name: `Motoropolis Online`.
+3. **Authorized JavaScript origins** → add (exact origins, no path, no trailing slash):
+   - `https://torqueblueprint.com` (production)
+   - `https://www.torqueblueprint.com` (only if people can open the page on www)
+   - test origins: `https://raw.githack.com` (the wip-accounts test link), `http://localhost:8000` and `http://localhost` (local tests)
+4. **Authorized redirect URIs** → **none**. GIS uses popups on our own origin, so no redirect URI is needed.
+   **After a successful test, delete** the old `https://bxjitnmvmjbampgyrsxf.supabase.co/auth/v1/callback` entry (Google brand
+   verification rejects apps whose redirect/consent domain is `supabase.co`).
+5. **Save**. Copy the **Client ID** (public; it goes into `GOOGLE_CLIENT_ID` in `src/online/online.js`). The Client Secret is not
+   used by this flow.
+
+> Origins can take a few minutes (sometimes longer) to apply. Until then the Google popup shows `Error 400: origin_mismatch`.
 
 ## 4. Supabase: switch on Google
 
 1. Open <https://supabase.com/dashboard/project/bxjitnmvmjbampgyrsxf>.
 2. **Authentication → Sign In / Providers → Google** → toggle **Enable**.
-3. Paste the **Client ID** and **Client Secret** from step 3 → **Save**.
-   (Leave "Skip nonce check" off. The callback URL shown there must match the one you added in Google.)
+3. **Client IDs**: the web client id from step 3 (comma-separated if you ever add more). This is what Supabase checks the
+   ID token's audience against. The Client Secret field can stay as it is (unused by this flow).
+4. Leave **"Skip nonce check" OFF** (the page sends a nonce). **Save**.
 
-## 5. Supabase: site URLs
+## 5. Supabase: URL configuration
 
-**Authentication → URL Configuration**:
-
-- **Site URL**: `https://torqueblueprint.com/online/`
-- **Redirect URLs** → **Add URL** for each of:
-  - `https://torqueblueprint.com/online/**`
-  - `https://raw.githack.com/TorqueBlueprint/motoropolis/wip-accounts/online/index.html**`
-  - (optional, for local tests) `http://localhost:8000/**`
-
-The page asks Google to come back to the exact page it was opened from, so each address people use must be on this list.
+Not used by Google sign-in any more (there is no redirect back from Google). You can leave Site URL / Redirect URLs as they
+are; they don't affect this flow.
 
 ## 6. Try it
 
 1. Open the test link (as one of your test users):
    <https://raw.githack.com/TorqueBlueprint/motoropolis/wip-accounts/online/index.html>
-2. **Sign in with YouTube** → pick the Google account / YouTube channel → allow "View your YouTube account".
-3. Back on the page, the panel says "Welcome to Motoropolis Online, <channel>!" and shows $0, Unemployed.
+2. **Sign in with Google** (top right or in the panel) → Google's popup (address bar `accounts.google.com/…client_id=71010951887-…`)
+   → pick the account. The panel says "Signed in. Step 2: link your YouTube channel…".
+3. **Link my YouTube channel** → Google's popup → pick the channel → allow "View your YouTube account".
+   The panel says "Welcome to Motoropolis Online, <channel>!" and shows $0, Unemployed.
+   (If the popup is blocked, allow pop-ups for the site. `origin_mismatch` = the page's origin is not in step 3.3.)
 4. Apply for a junior job → **Collect today's salary** → the balance goes up and the button locks until midnight (Lisbon time).
 
 If the channel can't be linked, the panel shows the reason (no YouTube channel on that Google account, channel already linked to
@@ -79,7 +93,7 @@ another account, YouTube access not granted).
 | Tables | `supabase/migrations/` | `profiles`, `wallets`, `ledger`, `job_catalog`, `employment`, `salary_claims`, all with RLS on. Users can only **read** their own rows; the job catalog is public. No table can be written from the browser. |
 | Money | DB functions | `apply_job(code)` (tier 1 only, a free seat, unemployed), `quit_job()`, `claim_salary()` (once per Lisbon day; `salary_claims` primary key enforces it). A wallet only changes when a ledger row is inserted (trigger), the ledger is append-only and `balance >= 0` is a check, so balance = sum(ledger) always. |
 | New account | DB trigger | Every new auth user gets a profile and a $0 wallet. |
-| YouTube link | edge function `link-youtube` | Takes the Google token from the browser, reads `channels?mine=true`, stores **sha256(channel id)** (never the raw id), channel title and picture. One channel = one account. Re-running it only refreshes title/picture. |
+| YouTube link | edge function `link-youtube` | Takes the short-lived Google access token from the browser (GIS token client popup, `youtube.readonly`), reads `channels?mine=true`, stores **sha256(channel id)** (never the raw id), channel title and picture. One channel = one account. Re-running it only refreshes title/picture. |
 
 The publishable (anon) key in `src/online/online.js` is meant to be public: RLS decides what it can read and it can't move money.
 
@@ -109,6 +123,6 @@ Full launch pack (privacy/terms pages, account deletion, Google verification, pr
 
 - Google **verification** of the OAuth app is required for more than 100 users / to drop the "unverified app" warning. `youtube.readonly`
   is a sensitive scope: Google asks for a **privacy policy page** (public URL), a home page, an app logo, a short video showing the sign-in
-  and how the YouTube data is used, and the authorized domain (`torqueblueprint.github.io`) verified in Search Console.
+  and how the YouTube data is used, and the authorized domain (`torqueblueprint.com`) verified in Search Console. No `supabase.co` domain appears anywhere in the flow.
 - Add a privacy policy page (what is stored: channel title, picture, a hash of the channel id, game data; how to delete the account).
 - Move from the dev project to a production Supabase project (run the same migrations, deploy the same function).

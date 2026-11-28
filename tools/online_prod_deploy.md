@@ -54,14 +54,14 @@ automatically; no secrets to set. Their CORS lists already allow `https://torque
 ## 4. Google + Supabase auth settings (dashboard, owner)
 
 Google Cloud → Clients → "Motoropolis Online (Supabase)":
-- **Authorized redirect URIs** → add `https://<PROD_REF>.supabase.co/auth/v1/callback` (keep the dev one while testing).
-- **Authorized JavaScript origins** → `https://torqueblueprint.github.io` (already there).
+- **Authorized redirect URIs** → **none** (sign-in uses Google Identity Services popups on our own origin; no supabase.co callback).
+- **Authorized JavaScript origins** → `https://torqueblueprint.com` (already there; plus `https://www.torqueblueprint.com` if used).
 
 Supabase prod → **Authentication → Sign In / Providers**:
-- **Google** → Enable → paste `<GOOGLE_CLIENT_ID>` and `<GOOGLE_CLIENT_SECRET>` → Save (leave "Skip nonce check" off).
+- **Google** → Enable → put `<GOOGLE_CLIENT_ID>` in **Client IDs** (the secret is not needed for ID-token sign-in) → Save (leave "Skip nonce check" off).
 - **Email** → **disable** (Motoropolis Online only uses Google).
 
-Supabase prod → **Authentication → URL Configuration**:
+Supabase prod → **Authentication → URL Configuration** (not used by Google sign-in any more; harmless to set):
 - **Site URL**: `https://torqueblueprint.com/online/`
 - **Redirect URLs**: `https://torqueblueprint.com/online/**`
   (no githack / localhost entries in production)

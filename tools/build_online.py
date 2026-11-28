@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build online/index.html: Motoropolis Online (Season 1) - the same city as the live page, plus YouTube sign-in,
+"""Build online/index.html: Motoropolis Online (Season 1) - the same city as the live page, plus Google sign-in + YouTube channel link,
 a wallet, junior jobs and a daily salary (Supabase). Made from the root index.html like the other pages; the
 account code lives in src/online/ (online.css, online.html, online.js) and is added as a second <script>.
 No subscriber totals are shown on this page. ?mock=1 shows the account panel with fake local data."""
@@ -32,14 +32,14 @@ s = sub(s, "function drawHUD(){", "function drawHUD(){if(document.documentElemen
 # hero: name, tagline and the account button (top right)
 s = sub(s, "<h1>Motor<span>o</span>polis</h1>", '<h1>Motor<span>o</span>polis<span class="on-h1">Online</span></h1>')
 s = sub(s, '<p class="tag">A city that runs on cars and grows with the channel.',
-        '<p class="tag">Season 1. Sign in with your YouTube channel, take a junior job and earn your way up. '
+        '<p class="tag">Season 1. Sign in with Google, link your YouTube channel, take a junior job and earn your way up. '
         'Everyone starts equal: $0, no house, no job.</p><p hidden>')
 s = sub(s, '<header class="hero">', '<header class="hero"><div class="on-top" id="onTop"></div>')
 # welcome screen text
 s = sub(s, "Welcome to<br><span>Motoropolis</span>", "Welcome to<br><span>Motoropolis Online</span>")
 s = sub(s, "A 3D city that grows with the TorqueBlueprint channel. Every car, every worker, every name here is a real subscriber.",
-        "Season 1 is open. Sign in with YouTube, start at $0, get a junior job and collect your salary every day.")
-s = sub(s, "Tip: comment <b>WORKSHOP</b> on any video to move in and get a job.", "Tip: the <b>Sign in with YouTube</b> button is at the top right.")
+        "Season 1 is open. Sign in with Google, link your YouTube channel, start at $0, get a junior job and collect your salary every day.")
+s = sub(s, "Tip: comment <b>WORKSHOP</b> on any video to move in and get a job.", "Tip: the <b>Sign in with Google</b> button is at the top right.")
 banner = ('<div class="on-banner" role="note">Season 1 — everyone starts at $0'
           '<small>Motoropolis Online · early test</small></div>')
 # no subscriber thresholds on the map or the 3D boards: a canvas text filter that runs before the city script
