@@ -385,5 +385,17 @@
   "classic": true,
   "sport": true,
   "glb": "mach1"
+ },
+ {
+  "n": "2018 Japanese AWD turbo sedan 2.5",
+  "len": 32,
+  "wid": 15,
+  "price": 42000,
+  "v": [
+   104,
+   122
+  ],
+  "sport": true,
+  "glb": "wrxsti"
  }
 ]

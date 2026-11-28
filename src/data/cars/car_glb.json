@@ -262,5 +262,11 @@
  "mach1": {
   "file": "mach1.glb",
   "keep": 1
+ },
+ "wrxsti": {
+  "file": "wrxsti.glb",
+  "paint": [
+   "paint"
+  ]
  }
 }

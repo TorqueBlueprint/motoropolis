@@ -1,20 +1,20 @@
 {
  "_doc": "Drag strip specs per car model (key = glb in models.json). hp at the crank, kg kerb mass (a driver of 80 kg is added), drive FWD/RWD/AWD, eng F/M/R = front/mid/rear engine (weight on the driven wheels), gears = forward gears, v1 / vtop = km/h at the rev limiter in 1st / top gear, shift = seconds without drive per gear change, cda = drag coefficient x frontal area (m2), mu = tyre grip on a prepared strip, launch = launch rpm as a fraction of the rev limiter. Fictional generic cars: no brands.",
  "hothatch":    {"hp": 280,  "kg": 1420, "drive": "FWD", "eng": "F", "gears": 6, "v1": 62,  "vtop": 270, "shift": 0.25, "cda": 0.70, "mu": 1.08, "launch": 0.45},
- "gt12":        {"hp": 789,  "kg": 1630, "drive": "RWD", "eng": "F", "gears": 7, "v1": 88,  "vtop": 345, "shift": 0.12, "cda": 0.72, "mu": 1.20, "launch": 0.40},
+ "gt12":        {"hp": 670,  "kg": 1605, "drive": "RWD", "eng": "F", "gears": 6, "v1": 85,  "vtop": 335, "shift": 0.06, "cda": 0.72, "mu": 1.20, "launch": 0.40},
  "v8sport":     {"hp": 300,  "kg": 1430, "drive": "RWD", "eng": "F", "gears": 4, "v1": 85,  "vtop": 235, "shift": 0.45, "cda": 0.75, "mu": 0.90, "launch": 0.40},
  "sportsaloon": {"hp": 560,  "kg": 2000, "drive": "AWD", "eng": "F", "gears": 8, "v1": 64,  "vtop": 310, "shift": 0.15, "cda": 0.66, "mu": 1.10, "launch": 0.42},
  "sport3":      {"hp": 473,  "kg": 1730, "drive": "RWD", "eng": "F", "gears": 8, "v1": 62,  "vtop": 300, "shift": 0.15, "cda": 0.68, "mu": 1.12, "launch": 0.40},
  "saloon90":    {"hp": 238,  "kg": 1200, "drive": "RWD", "eng": "F", "gears": 5, "v1": 60,  "vtop": 250, "shift": 0.40, "cda": 0.66, "mu": 1.02, "launch": 0.48},
  "taxi":        {"hp": 150,  "kg": 1600, "drive": "FWD", "eng": "F", "gears": 6, "v1": 55,  "vtop": 215, "shift": 0.35, "cda": 0.72, "mu": 0.98, "launch": 0.38},
  "offroad":     {"hp": 278,  "kg": 2200, "drive": "AWD", "eng": "F", "gears": 6, "v1": 52,  "vtop": 200, "shift": 0.35, "cda": 1.15, "mu": 0.95, "launch": 0.35},
- "coupe85":     {"hp": 185,  "kg": 1200, "drive": "RWD", "eng": "F", "gears": 5, "v1": 60,  "vtop": 240, "shift": 0.40, "cda": 0.66, "mu": 0.98, "launch": 0.48},
- "sedan98":     {"hp": 170,  "kg": 1450, "drive": "RWD", "eng": "F", "gears": 5, "v1": 55,  "vtop": 225, "shift": 0.40, "cda": 0.68, "mu": 0.98, "launch": 0.42},
+ "coupe85":     {"hp": 195,  "kg": 1200, "drive": "RWD", "eng": "F", "gears": 5, "v1": 60,  "vtop": 235, "shift": 0.40, "cda": 0.66, "mu": 0.98, "launch": 0.48},
+ "sedan98":     {"hp": 343,  "kg": 1570, "drive": "RWD", "eng": "F", "gears": 6, "v1": 62,  "vtop": 250, "shift": 0.35, "cda": 0.68, "mu": 0.98, "launch": 0.42},
  "fastback65":  {"hp": 271,  "kg": 1400, "drive": "RWD", "eng": "F", "gears": 4, "v1": 80,  "vtop": 220, "shift": 0.45, "cda": 0.80, "mu": 0.88, "launch": 0.40},
  "midv10":      {"hp": 610,  "kg": 1500, "drive": "AWD", "eng": "M", "gears": 7, "v1": 80,  "vtop": 330, "shift": 0.10, "cda": 0.64, "mu": 1.15, "launch": 0.45},
  "jgt98":       {"hp": 320,  "kg": 1500, "drive": "RWD", "eng": "F", "gears": 6, "v1": 68,  "vtop": 285, "shift": 0.35, "cda": 0.68, "mu": 1.05, "launch": 0.50},
  "awd99":       {"hp": 330,  "kg": 1560, "drive": "AWD", "eng": "F", "gears": 6, "v1": 62,  "vtop": 280, "shift": 0.35, "cda": 0.70, "mu": 1.08, "launch": 0.55},
- "rearturbo":   {"hp": 640,  "kg": 1640, "drive": "AWD", "eng": "R", "gears": 8, "v1": 70,  "vtop": 330, "shift": 0.09, "cda": 0.66, "mu": 1.18, "launch": 0.48},
+ "rearturbo":   {"hp": 483,  "kg": 1420, "drive": "RWD", "eng": "R", "gears": 6, "v1": 68,  "vtop": 319, "shift": 0.30, "cda": 0.66, "mu": 1.12, "launch": 0.48},
  "rwd24":       {"hp": 228,  "kg": 1280, "drive": "RWD", "eng": "F", "gears": 6, "v1": 62,  "vtop": 240, "shift": 0.35, "cda": 0.62, "mu": 1.02, "launch": 0.48},
  "ae86":        {"hp": 128,  "kg": 950,  "drive": "RWD", "eng": "F", "gears": 5, "v1": 56,  "vtop": 210, "shift": 0.40, "cda": 0.62, "mu": 0.95, "launch": 0.52},
  "f40":         {"hp": 478,  "kg": 1100, "drive": "RWD", "eng": "M", "gears": 5, "v1": 95,  "vtop": 330, "shift": 0.40, "cda": 0.66, "mu": 1.08, "launch": 0.45},
@@ -31,5 +31,6 @@
  "urus":        {"hp": 650,  "kg": 2200, "drive": "AWD", "eng": "F", "gears": 8, "v1": 62,  "vtop": 310, "shift": 0.15, "cda": 0.95, "mu": 1.12, "launch": 0.42},
  "evo9":        {"hp": 286,  "kg": 1400, "drive": "AWD", "eng": "F", "gears": 5, "v1": 60,  "vtop": 250, "shift": 0.35, "cda": 0.72, "mu": 1.08, "launch": 0.55},
  "huracan":     {"hp": 631,  "kg": 1422, "drive": "AWD", "eng": "M", "gears": 7, "v1": 80,  "vtop": 325, "shift": 0.08, "cda": 0.66, "mu": 1.18, "launch": 0.45, "rpm": 8500, "asp": "NA", "fuel": "P"},
- "mach1":       {"hp": 335,  "kg": 1630, "drive": "RWD", "eng": "F", "gears": 4, "v1": 90,  "vtop": 195, "shift": 0.45, "cda": 0.88, "mu": 0.85, "launch": 0.38, "rpm": 5600, "asp": "NA", "fuel": "P"}
+ "mach1":       {"hp": 335,  "kg": 1630, "drive": "RWD", "eng": "F", "gears": 4, "v1": 90,  "vtop": 195, "shift": 0.45, "cda": 0.88, "mu": 0.85, "launch": 0.38, "rpm": 5600, "asp": "NA", "fuel": "P"},
+ "wrxsti":      {"hp": 310,  "kg": 1505, "drive": "AWD", "eng": "F", "gears": 6, "v1": 58,  "vtop": 255, "shift": 0.35, "cda": 0.74, "mu": 1.08, "launch": 0.55, "rpm": 6700, "asp": "T", "fuel": "P"}
 }
