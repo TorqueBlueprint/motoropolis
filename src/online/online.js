@@ -329,7 +329,7 @@
     if (S.user.email) cfg.hint = S.user.email;
     try {
       say('Opening Google… allow "View your YouTube account" to link your channel.', '');
-      google.accounts.oauth2.initTokenClient(cfg).requestAccessToken();
+      google.accounts.oauth2.initTokenClient(cfg).requestAccessToken({prompt: 'consent'}); // always show Google's permission screen
     } catch (e) { say('Could not open the Google window. ' + errText(e), 'err'); }
   }
   function onTokenErr(err) {
