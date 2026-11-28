@@ -37,7 +37,7 @@
    const HCARS=MODELS.filter(m=>m.glb&&!m.taxi&&!m.pickup&&m.price<=90000&&CAR_GLB[m.glb]&&!CAR_GLB[m.glb].keep); // everyday models that take a paint colour
    const HOVR=(typeof STATE==='object'&&STATE&&STATE.homes&&typeof STATE.homes==='object'&&!Array.isArray(STATE.homes))?STATE.homes:{};
    const hcolour=v=>{if(typeof v!=='string')return null;v=v.trim().toLowerCase();if(Object.prototype.hasOwnProperty.call(HPAL,v))return HPAL[v];return /^#[0-9a-f]{6}$/.test(v)?v:null};
-   function homeParams(n){const h=hhash('look:'+String(n).toLowerCase()),P={};HCOL.forEach((k,i)=>{const L=HDEF[k];P[k]=L[(h>>>(i*3))%L.length]});P.poster=HPOST[(h>>>20)%3];P.model=HCARS.length?HCARS[(h>>>11)%HCARS.length]:null;
+   function homeParams(n){const h=hhash('look:'+String(n).toLowerCase()),P={};HCOL.forEach((k,i)=>{const L=HDEF[k];P[k]=L[(h>>>(i*3))%L.length]});P.poster=HPOST[(h>>>20)%3];{const wi=WALL.findIndex(x=>x.toLowerCase()===String(n).toLowerCase()),HP=modelPool(true,wi<0?0:wi,HCARS);P.model=HP.length?HP[(h>>>11)%HP.length]:null}
     let o=Object.prototype.hasOwnProperty.call(HOVR,n)?HOVR[n]:null;if(!o){const k=Object.keys(HOVR).find(q=>q.toLowerCase()===String(n).toLowerCase());if(k)o=HOVR[k]}
     if(o&&typeof o==='object'){for(const k of HCOL){const c=hcolour(o[k]);if(c)P[k]=c}if(typeof o.poster==='string'&&HPOST.includes(o.poster.toLowerCase()))P.poster=o.poster.toLowerCase();
      if(typeof o.model==='string'){const m=HCARS.find(q=>q.glb===o.model.toLowerCase());if(m)P.model=m}}

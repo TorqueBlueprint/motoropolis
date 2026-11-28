@@ -36,6 +36,7 @@ car_glb.json (paint, fix, Car_Main for cell paint) present.
 | gt12 | Ferrari 599 GTO | 38,565 / 256 px / 1.24 MB | 38,565 / 256 px / 1.24 MB | FAIL (1.53%) | 75,577 / 2048 px / 2.80 MB | FAIL (1.53%) |
 | coupe85 | BMW M3 (E30) | 38,483 / 256 px / 0.84 MB | 38,483 / 256 px / 0.84 MB | FAIL (1.58%) | 114,455 / 1024 px / 3.76 MB | FAIL (1.60%) |
 | saloon90 | Mercedes 190E Evo | 38,723 / 512 px / 0.76 MB | 38,723 / 512 px / 0.76 MB | FAIL (4.61%) | 177,032 / 2048 px / 2.91 MB | FAIL (4.61%) |
+| wrxsti | Subaru WRX STI (2018) | 38,917 / 512 px / 1.54 MB | 38,917 / 512 px / 1.54 MB | OK (0.00%) | 225,773 / 512 px / 5.01 MB | OK (0.03%) |
 
 Notes (HD v2): every replaced car comes from its original high-quality Sketchfab source (credits in src/page/app.html),
 processed by tools/carhd/ (prep.mjs: badges/plates removed, open doors closed, skins baked, BLEND windows named *_glass,

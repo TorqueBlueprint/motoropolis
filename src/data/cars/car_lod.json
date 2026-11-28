@@ -138,5 +138,10 @@
   "name": "Mercedes 190E Evo",
   "light": "assets/cars/lod/saloon90.glb",
   "hd": "assets/cars/hd/saloon90.glb"
+ },
+ "wrxsti": {
+  "name": "Subaru WRX STI (2018)",
+  "light": "assets/cars/lod/wrxsti.glb",
+  "hd": "assets/cars/hd/wrxsti.glb"
  }
 }
