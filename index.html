@@ -6663,7 +6663,7 @@ const sig=ALL_MS.map(m=>isOpen(m.type)?1:0).join('')+'|'+sv+'|'+(nextMilestone()
    function homeParams(n){const h=hhash('look:'+String(n).toLowerCase()),P={};HCOL.forEach((k,i)=>{const L=HDEF[k];P[k]=L[(h>>>(i*3))%L.length]});P.poster=HPOST[(h>>>20)%3];{const wi=WALL.findIndex(x=>x.toLowerCase()===String(n).toLowerCase()),HP=modelPool(true,wi<0?0:wi,HCARS);P.model=HP.length?HP[(h>>>11)%HP.length]:null}
     let o=Object.prototype.hasOwnProperty.call(HOVR,n)?HOVR[n]:null;if(!o){const k=Object.keys(HOVR).find(q=>q.toLowerCase()===String(n).toLowerCase());if(k)o=HOVR[k]}
     if(o&&typeof o==='object'){for(const k of HCOL){const c=hcolour(o[k]);if(c)P[k]=c}if(typeof o.poster==='string'&&HPOST.includes(o.poster.toLowerCase()))P.poster=o.poster.toLowerCase();
-     if(typeof o.model==='string'){const m=HCARS.find(q=>q.glb===o.model.toLowerCase());if(m)P.model=m}}
+     if(typeof o.model==='string'){const g=o.model.toLowerCase(),m=HCARS.find(q=>q.glb===g)||MODELS.find(q=>q.glb===g&&CAR_GLB[q.glb]);if(m)P.model=m}   // requested cars: any city model (Huracán, Mach 1, pickups…), not only the everyday pool}
     return P}
    // ---------- in the city: click a house (or a flat block), labels ----------
    const HY=[],HM4=[],hv=new T.Vector3(),hr=new T.Ray(),hb=new T.Box3(new T.Vector3(-3.8,-.5,-3.6),new T.Vector3(3.8,7,3.6));
