@@ -143,5 +143,10 @@
   "name": "Subaru WRX STI (2018)",
   "light": "assets/cars/lod/wrxsti.glb",
   "hd": "assets/cars/hd/wrxsti.glb"
+ },
+ "f150raptor": {
+  "name": "Ford F-150 Raptor (2018)",
+  "light": "assets/cars/lod/f150raptor.glb",
+  "hd": "assets/cars/hd/f150raptor.glb"
  }
 }
