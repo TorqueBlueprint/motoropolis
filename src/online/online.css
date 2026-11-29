@@ -94,3 +94,8 @@ html[data-online] .hero h1 .on-h1{display:inline-block;margin-left:.25em;font-si
   .on-bal{font-size:24px}
 }
 @media (prefers-reduced-motion:no-preference){.on-btn,.on-job button{transition:transform .08s}.on-btn:not([disabled]):active,.on-job button:not([disabled]):active{transform:translateY(2px)}}
+/* on-foot play mode (walk.js) */
+.on-play{background:#ffd34d;color:#1b1d22;border:0}
+.on-panel .on-play{width:100%;margin-top:10px}
+.on-play:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:700px){.on-top .on-play-top{padding:0 10px}}
