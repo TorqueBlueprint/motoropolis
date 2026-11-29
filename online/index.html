@@ -3892,18 +3892,45 @@ function make3D(T,X){
   // the texel of texture data td (from texData) at vertex k's uv, as a linear colour in out
   function texel(td,UV,k,out){let u=UV.getX(k),w=UV.getY(k);u=u-Math.floor(u);w=w-Math.floor(w);const px=Math.min(td.w-1,Math.floor(u*td.w)),py=Math.min(td.h-1,Math.floor((td.flip?1-w:w)*td.h)),ii=(py*td.w+px)*4;return out.setRGB(td.a[ii]/255,td.a[ii+1]/255,td.a[ii+2]/255,T.SRGBColorSpace)}
   const glbReady=m=>!!(X&&X.cars&&m&&m.glb&&X.cars[m.glb]&&!X.cars[m.glb].lazyCar);
-  function build(j){const spec={kind:'car',len:j.m.len,wid:j.m.wid,color:j.color,m:j.m};const root=carMesh(spec);if(!glbReady(j.m))return{g:root,wh:null,hub:null,lazy:!!(X&&X.cars&&j.m.glb)};
-   try{const r=split(root);if(r)return r}catch(e){console.warn('lift car',e)}return{g:root,wh:null,hub:null,lazy:false}}
-  function split(root){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),ms=[];root.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material))ms.push(o)});
+  // HD (cars/remake_bodies.js carHD, view3d/loader.js X.carHD): the light model is re-baked at once, the HD model replaces it when it lands.
+  // HDS[key]: undefined = loading, null = no HD level (or it failed), else the HD scene
+  const HDS={};
+  function hdSrc(k){if(!k)return null;if(k in HDS)return HDS[k];if(!X||!X.carHD)return HDS[k]=null;HDS[k]=undefined;X.carHD(k).then(sc=>{HDS[k]=sc||null},()=>{HDS[k]=null});return undefined}
+  // lazy: 'glb' = waiting for the light model, 'hd' = waiting for the HD model; ready(): rebuild now
+  const ready=(lazy,m)=>lazy==='glb'?glbReady(m):lazy==='hd'?!!(m&&HDS[m.glb]):false;
+  // o.whole: no body / wheel split (the dealership's turntables): the HD car as it is (its own geometry and materials, shared)
+  function build(j,o){const spec={kind:'car',len:j.m.len,wid:j.m.wid,color:j.color,m:j.m};const root=carMesh(spec);if(!glbReady(j.m))return{g:root,wh:null,hub:null,lazy:X&&X.cars&&j.m.glb?'glb':false};
+   const hs=hdSrc(j.m.glb);
+   if(hs&&root.userData.body){carBodySwap(root,hs);if(!(o&&o.whole))try{const r=split(root,j.m.glb+':'+j.m.len);if(r)return r}catch(e){console.warn('lift car HD',e)}return{g:root,wh:null,hub:null,lazy:false,hd:true}}
+   const lz=hs===undefined?'hd':false;
+   try{const r=split(root);if(r){r.lazy=lz;return r}}catch(e){console.warn('lift car',e)}return{g:root,wh:null,hub:null,lazy:lz}}
+  // HD split, per model (ck): every mesh of the HD car keeps its geometry attributes (shared with the cached HD scene, no copy) and
+  // its material (textures, paint from GLBMAT); only new index buffers pick the body / wheel triangles. Cached forever per model
+  // (index data only), never disposed: bizCar disposes OFM-material geometries only.
+  const HSP={};
+  function hubOf(W,y0,rad,cz){const HL=[];for(const w of W){const s=Math.sign(w.x)||1,hx=w.x-s*.08,hy=y0+rad;OFG.cyl(HL,rad*.72,rad*.72,.05,18,0xb9c0c8,hx,hy,w.z,0,0,Math.PI/2);OFG.cyl(HL,rad*.28,rad*.28,.09,10,0x3a3f46,hx+s*.03,hy,w.z,0,0,Math.PI/2);OFG.bx(HL,.1,rad*.55,rad*.5,0xc8231c,hx-s*.02,hy+rad*.3,w.z+(w.z>cz?-1:1)*rad*.38)}
+   const hub=new T.Mesh(OFG.merge(HL),OFM.vc);hub.name='ofcHub';hub.visible=false;return hub}
+  function splitShared(ms,mats,inW,isGlass){const v=new T.Vector3();return ms.map((o,i)=>{const g=o.geometry,P=g.attributes.position,I=g.index,n=I?I.count:P.count,bi=[],wi=[],gl=isGlass(o.material);
+    for(let t=0;t<n;t+=3){let x=0,y=0,z=0;for(let q=0;q<3;q++){v.fromBufferAttribute(P,I?I.getX(t+q):t+q).applyMatrix4(mats[i]);x+=v.x;y+=v.y;z+=v.z}
+     const D=!gl&&inW(x/3,y/3,z/3)?wi:bi;for(let q=0;q<3;q++)D.push(I?I.getX(t+q):t+q)}
+    if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox();
+    const mk=ix=>{if(!ix.length)return null;const ng=new T.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);ng.setIndex(new T.BufferAttribute(P.count>65535?new Uint32Array(ix):new Uint16Array(ix),1));
+     ng.boundingSphere=g.boundingSphere.clone();ng.boundingBox=g.boundingBox.clone();return ng};
+    return{b:wi.length?mk(bi):null,w:mk(wi),m:mats[i]}})}
+  function split(root,ck){
+   root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),ms=[];root.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material))ms.push(o)});
+   if(ck&&HSP[ck]){const C=HSP[ck];if(C.parts.length===ms.length)return shared(C,ms)}
    if(!ms.length)return null;const v=new T.Vector3();let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;const mats=ms.map(o=>new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));
    ms.forEach((o,i)=>{const P=o.geometry.attributes.position;for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(mats[i]);if(v.y<y0)y0=v.y;if(v.y>y1)y1=v.y;if(v.z<z0)z0=v.z;if(v.z>z1)z1=v.z}});
    const H=y1-y0,Lz=z1-z0,cz=(z0+z1)/2,Q=[0,1,2,3].map(()=>({x:0,z:0,n:0}));
    ms.forEach((o,i)=>{const P=o.geometry.attributes.position;for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(mats[i]);if(v.y>y0+.03*H)continue;const q=(v.x>0?1:0)+(v.z>cz?2:0);Q[q].x+=v.x;Q[q].z+=v.z;Q[q].n++}});
    if(Q.some(q=>!q.n))return null;const rad=clamp(.073*Lz,.24,.42),W=Q.map(q=>({x:q.x/q.n,z:q.z/q.n}));
    const inW=(x,y,z)=>{for(const w of W){const ax=Math.abs(x),aw=Math.abs(w.x);if(ax<aw-.17||ax>aw+.22||Math.sign(x)!==Math.sign(w.x))continue;const dy=y-(y0+rad),dz=z-w.z;if(dy*dy+dz*dz<rad*rad*1.12)return true}return false};
+   const isGlass=mt=>(mt.transparent&&mt.opacity<.98)||/glass|window/i.test(mt.name||'');
+   if(ck){const C=HSP[ck]={parts:splitShared(ms,mats,inW,isGlass),W,y0,rad,cz};return shared(C,ms)}
    const B={p:[],n:[],c:[]},G={p:[],n:[],c:[]},Wh={p:[],n:[],c:[]},nm=new T.Matrix3(),c=new T.Color(),tc=new T.Color(),e=new T.Color(),vA=[new T.Vector3(),new T.Vector3(),new T.Vector3()],nA=[new T.Vector3(),new T.Vector3(),new T.Vector3()],cA=[new T.Color(),new T.Color(),new T.Color()];
    ms.forEach((o,i)=>{const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,CO=g.attributes.color,I=g.index,mt=o.material;nm.getNormalMatrix(mats[i]);
-    const glass=(mt.transparent&&mt.opacity<.98)||/glass|window/i.test(mt.name||''),td=mt.map?texData(mt.map):null;c.copy(mt.color||tc.set(0xffffff));e.copy(mt.emissive||tc.set(0)).multiplyScalar(Math.min(1,(mt.emissiveIntensity||0)*.5));
+    const glass=isGlass(mt),td=mt.map?texData(mt.map):null;c.copy(mt.color||tc.set(0xffffff));e.copy(mt.emissive||tc.set(0)).multiplyScalar(Math.min(1,(mt.emissiveIntensity||0)*.5));
     // the emissive colour is masked by its emissive map (a glTF with lights in an emission palette has emissive = white): sample the map, never add the bare colour
     const hasE=e.r+e.g+e.b>0,ed=hasE&&mt.emissiveMap?texData(mt.emissiveMap):null,eOn=hasE&&(!mt.emissiveMap||(ed&&UV));
     const n=I?I.count:P.count;for(let t=0;t<n;t+=3){let cxs=0,cys=0,czs=0;for(let q=0;q<3;q++){const k=I?I.getX(t+q):t+q;vA[q].fromBufferAttribute(P,k).applyMatrix4(mats[i]);cxs+=vA[q].x;cys+=vA[q].y;czs+=vA[q].z;
@@ -3914,11 +3941,14 @@ function make3D(T,X){
    const mk=(D,m)=>{if(!D.p.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(D.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(D.n,3));g.setAttribute('color',new T.Float32BufferAttribute(D.c,3));g.computeBoundingSphere();return new T.Mesh(g,m)};
    const out=new T.Group(),body=mk(B,OFM.body),gl=mk(G,OFM.glass),wh=mk(Wh,OFM.wheel);if(body){body.castShadow=true;out.add(body)}if(gl)out.add(gl);
    // brake discs, calipers and hubs (seen only with the wheels off)
-   const HL=[];for(const w of W){const s=Math.sign(w.x)||1,hx=w.x-s*.08,hy=y0+rad;OFG.cyl(HL,rad*.72,rad*.72,.05,18,0xb9c0c8,hx,hy,w.z,0,0,Math.PI/2);OFG.cyl(HL,rad*.28,rad*.28,.09,10,0x3a3f46,hx+s*.03,hy,w.z,0,0,Math.PI/2);OFG.bx(HL,.1,rad*.55,rad*.5,0xc8231c,hx-s*.02,hy+rad*.3,w.z+(w.z>cz?-1:1)*rad*.38)}
-   const hub=new T.Mesh(OFG.merge(HL),OFM.vc);hub.visible=false;out.add(hub);
+   const hub=hubOf(W,y0,rad,cz);out.add(hub);
    const wg=new T.Group();if(wh){wh.castShadow=true;wg.add(wh)}
    return{g:out,wh:wg,hub,lazy:false}}
-  return{build,glbReady}})();
+  // a car from a cached HD split: this car's materials (its paint) on the model's shared geometry
+  function shared(C,ms){const out=new T.Group(),wg=new T.Group();
+   ms.forEach((o,i)=>{const p=C.parts[i];for(const[g,dst]of[[p.b||(p.w?null:o.geometry),out],[p.w,wg]]){if(!g)continue;const m=new T.Mesh(g,o.material);p.m.decompose(m.position,m.quaternion,m.scale);m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;dst.add(m)}});
+   const hub=hubOf(C.W,C.y0,C.rad,C.cz);out.add(hub);return{g:out,wh:wg,hub,lazy:false,hd:true}}
+  return{build,glbReady,ready}})();
  // ---------- one atlas canvas per shop: every card and board of the shop on one 2048 px canvas, redrawn only when its content changes ----------
  function bizAtlas(RG){
   const AW=2048,FN="'Barlow Condensed','Arial Narrow',sans-serif",MONO="'JetBrains Mono',monospace";
@@ -4023,7 +4053,7 @@ function make3D(T,X){
   if(!a){const L=A0.filter(q=>q&&q.s<E.NS-1);if(!L.length)return E.open()?'All bays are free · the next car is on its way':null;a=L[Math.floor(simTime/6)%L.length]}
   return E.line(a.j,a.s,a.left)}
  // a shop's car: re-baked by OFC (body / glass / wheels / hubs) and swapped when the bay's job changes
- function bizCar(L,a,scale){const id=a?a.j.g:null;if(id===L.id&&!(L.lazy&&a&&OFC.glbReady(a.j.m)))return false;L.id=id;
+ function bizCar(L,a,scale){const id=a?a.j.g:null;if(id===L.id&&!(L.lazy&&a&&OFC.ready(L.lazy,a.j.m)))return false;L.id=id;
   if(L.cur){L.car.remove(L.cur.g);if(L.cur.wh)L.wh.remove(L.cur.wh);L.cur.g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==BOX&&(o.material===OFM.body||o.material===OFM.glass||o.material===OFM.vc))o.geometry.dispose()});if(L.cur.wh)L.cur.wh.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
   L.cur=null;L.lazy=false;if(a){const c=OFC.build(a.j);c.g.scale.setScalar(scale);L.car.add(c.g);if(c.wh){c.wh.scale.setScalar(scale);L.wh.add(c.wh)}L.cur=c;L.lazy=c.lazy}return true}
  // the scene, lights and fog shared by the new shop interiors
@@ -4837,10 +4867,11 @@ function make3D(T,X){
    rows:j=>{const w=BIZP.who(DEALJOBS,j);return[['CONTRACT',`${j.no} · ${j.stockNo}`],['DATE',`${new Date(j.st[4]*1000).toISOString().slice(0,10)} · ${BIZP.hm(j.st[4])}`],['BUYER',w?`★ ${w}`:'Customer'],['VEHICLE',`${j.used?'Used':'New'} · ${j.model}`],['PLATE',j.plate],['ODOMETER',dsKm(j.km)],['PAYMENT',j.fin?`Finance · ${j.fin.n} months · ${j.fin.apr}% APR`:'Cash']]},
    lines:j=>[['Vehicle · list price',j.list],['Discount',-j.disc]].concat(j.fees.map(f=>[f[0],f[2]])),
    note:j=>(j.trade?`TRADE-IN ${j.trade.m.n} −${j.trade.val.toLocaleString('en-US')} TC · `:'')+(j.fin?`DEPOSIT ${j.fin.dep.toLocaleString('en-US')} TC · ${j.fin.n} × ${j.fin.mo.toLocaleString('en-US')} TC`:`PAID IN FULL · ${j.due.toLocaleString('en-US')} TC`)}};
- // ---------- a display / delivery car: OFC re-bake, wheels merged into the body (2 draw calls), swapped when the model lands ----------
- function dsCar(H,key,m,col){if(H.key===key&&!(H.lazy&&OFC.glbReady(m)))return false;H.key=key;
+ // ---------- a display / delivery car: OFC re-bake, wheels merged into the body (2 draw calls), swapped when the model lands; then the HD
+ // model as it is (OFC.build whole: its own shared geometry / materials, no split), swapped again when HD lands ----------
+ function dsCar(H,key,m,col){if(H.key===key&&!(H.lazy&&OFC.ready(H.lazy,m)))return false;H.key=key;
   if(H.cur){H.g.remove(H.cur);H.cur.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==BOX&&(o.material===OFM.body||o.material===OFM.glass||o.material===OFM.vc))o.geometry.dispose()})}
-  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col});let root=c.g;
+  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col},{whole:1});let root=c.g;
   if(c.wh){const body=root.children.find(o=>o.material===OFM.body),wm=c.wh.children[0];if(body&&wm){const a=body.geometry,b=wm.geometry,mg=new T.BufferGeometry();
     for(const k of['position','normal','color']){const A=a.attributes[k].array,Bv=b.attributes[k].array,o=new Float32Array(A.length+Bv.length);o.set(A);o.set(Bv,A.length);mg.setAttribute(k,new T.BufferAttribute(o,3))}
     mg.computeBoundingSphere();a.dispose();b.dispose();body.geometry=mg}if(c.hub){root.remove(c.hub);c.hub.geometry.dispose()}}

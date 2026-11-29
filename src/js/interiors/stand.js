@@ -32,10 +32,11 @@
    rows:j=>{const w=BIZP.who(DEALJOBS,j);return[['CONTRACT',`${j.no} · ${j.stockNo}`],['DATE',`${new Date(j.st[4]*1000).toISOString().slice(0,10)} · ${BIZP.hm(j.st[4])}`],['BUYER',w?`★ ${w}`:'Customer'],['VEHICLE',`${j.used?'Used':'New'} · ${j.model}`],['PLATE',j.plate],['ODOMETER',dsKm(j.km)],['PAYMENT',j.fin?`Finance · ${j.fin.n} months · ${j.fin.apr}% APR`:'Cash']]},
    lines:j=>[['Vehicle · list price',j.list],['Discount',-j.disc]].concat(j.fees.map(f=>[f[0],f[2]])),
    note:j=>(j.trade?`TRADE-IN ${j.trade.m.n} −${j.trade.val.toLocaleString('en-US')} TC · `:'')+(j.fin?`DEPOSIT ${j.fin.dep.toLocaleString('en-US')} TC · ${j.fin.n} × ${j.fin.mo.toLocaleString('en-US')} TC`:`PAID IN FULL · ${j.due.toLocaleString('en-US')} TC`)}};
- // ---------- a display / delivery car: OFC re-bake, wheels merged into the body (2 draw calls), swapped when the model lands ----------
- function dsCar(H,key,m,col){if(H.key===key&&!(H.lazy&&OFC.glbReady(m)))return false;H.key=key;
+ // ---------- a display / delivery car: OFC re-bake, wheels merged into the body (2 draw calls), swapped when the model lands; then the HD
+ // model as it is (OFC.build whole: its own shared geometry / materials, no split), swapped again when HD lands ----------
+ function dsCar(H,key,m,col){if(H.key===key&&!(H.lazy&&OFC.ready(H.lazy,m)))return false;H.key=key;
   if(H.cur){H.g.remove(H.cur);H.cur.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==BOX&&(o.material===OFM.body||o.material===OFM.glass||o.material===OFM.vc))o.geometry.dispose()})}
-  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col});let root=c.g;
+  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col},{whole:1});let root=c.g;
   if(c.wh){const body=root.children.find(o=>o.material===OFM.body),wm=c.wh.children[0];if(body&&wm){const a=body.geometry,b=wm.geometry,mg=new T.BufferGeometry();
     for(const k of['position','normal','color']){const A=a.attributes[k].array,Bv=b.attributes[k].array,o=new Float32Array(A.length+Bv.length);o.set(A);o.set(Bv,A.length);mg.setAttribute(k,new T.BufferAttribute(o,3))}
     mg.computeBoundingSphere();a.dispose();b.dispose();body.geometry=mg}if(c.hub){root.remove(c.hub);c.hub.geometry.dispose()}}
