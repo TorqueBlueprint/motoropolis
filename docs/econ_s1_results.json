@@ -1,0 +1,618 @@
+{
+ "players": 3000,
+ "days": 60,
+ "days_long": 180,
+ "d60": {
+  "balance": {
+   "p10": 265,
+   "median": 1296,
+   "mean": 1715,
+   "p90": 3780,
+   "p99": 4975
+  },
+  "money_supply": 5145939,
+  "source_total": 18801835,
+  "sinks_total": {
+   "income tax": 678477,
+   "food & drink": 2009966,
+   "rent": 3897157,
+   "car purchase (net of trade-in)": 5152994,
+   "registration": 213831,
+   "road tax & insurance": 79224,
+   "fuel": 355992,
+   "repairs": 765060,
+   "wash & inspection": 274008,
+   "clothes & custom": 339927,
+   "property buy + tax": 0
+  },
+  "sink_ratio": 0.732,
+  "sink_ratio_last7": 0.875,
+  "mean_balance_growth_last7": 16.5,
+  "tiers": {
+   "Junior": 38.6,
+   "Senior": 45.0,
+   "Manager": 15.0,
+   "CEO": 0.0
+  },
+  "goals": {
+   "first used car": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 14,
+     "first_quartile_day": 12
+    },
+    "Regular": {
+     "pct": 99.7,
+     "median_day": 19,
+     "first_quartile_day": 15
+    },
+    "Casual": {
+     "pct": 58.7,
+     "median_day": 34,
+     "first_quartile_day": 32
+    },
+    "All": {
+     "pct": 89.4,
+     "median_day": 17,
+     "first_quartile_day": 14
+    }
+   },
+   "first rented flat": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 8,
+     "first_quartile_day": 5
+    },
+    "Regular": {
+     "pct": 100.0,
+     "median_day": 14,
+     "first_quartile_day": 7
+    },
+    "Casual": {
+     "pct": 95.4,
+     "median_day": 23,
+     "first_quartile_day": 13
+    },
+    "All": {
+     "pct": 98.8,
+     "median_day": 13,
+     "first_quartile_day": 7
+    }
+   },
+   "new mid-range car": {
+    "Daily": {
+     "pct": 71.6,
+     "median_day": 47,
+     "first_quartile_day": 44
+    },
+    "Regular": {
+     "pct": 12.6,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 30.1,
+     "median_day": null,
+     "first_quartile_day": 55
+    }
+   },
+   "1-bed flat": {
+    "Daily": {
+     "pct": 65.1,
+     "median_day": 48,
+     "first_quartile_day": 46
+    },
+    "Regular": {
+     "pct": 9.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 26.4,
+     "median_day": null,
+     "first_quartile_day": 59
+    }
+   },
+   "upper car (M3 / Hellcat / M5)": {
+    "Daily": {
+     "pct": 0.1,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "senior": {
+    "Daily": {
+     "pct": 99.8,
+     "median_day": 11,
+     "first_quartile_day": 10
+    },
+    "Regular": {
+     "pct": 63.7,
+     "median_day": 13,
+     "first_quartile_day": 13
+    },
+    "Casual": {
+     "pct": 1.3,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 60.5,
+     "median_day": 11,
+     "first_quartile_day": 11
+    }
+   },
+   "manager": {
+    "Daily": {
+     "pct": 42.8,
+     "median_day": null,
+     "first_quartile_day": 36
+    },
+    "Regular": {
+     "pct": 0.1,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 15.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "CEO": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "supercar (911 / R8 / Urus / Huracán)": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "own a house": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   }
+  }
+ },
+ "long": {
+  "balance": {
+   "p10": 559,
+   "median": 2966,
+   "mean": 4107,
+   "p90": 9283,
+   "p99": 18923
+  },
+  "money_supply": 12320945,
+  "source_total": 63335860,
+  "sinks_total": {
+   "income tax": 3006772,
+   "food & drink": 6037163,
+   "rent": 14181040,
+   "car purchase (net of trade-in)": 18623582,
+   "registration": 746658,
+   "road tax & insurance": 584746,
+   "fuel": 1421740,
+   "repairs": 2588871,
+   "wash & inspection": 1171835,
+   "clothes & custom": 2920153,
+   "property buy + tax": 0
+  },
+  "sink_ratio": 0.81,
+  "sink_ratio_last7": 0.873,
+  "mean_balance_growth_last7": 15.2,
+  "tiers": {
+   "Junior": 38.3,
+   "Senior": 45.0,
+   "Manager": 13.0,
+   "CEO": 2.0
+  },
+  "goals": {
+   "first used car": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 14,
+     "first_quartile_day": 12
+    },
+    "Regular": {
+     "pct": 100.0,
+     "median_day": 19,
+     "first_quartile_day": 15
+    },
+    "Casual": {
+     "pct": 94.1,
+     "median_day": 45,
+     "first_quartile_day": 32
+    },
+    "All": {
+     "pct": 98.5,
+     "median_day": 18,
+     "first_quartile_day": 14
+    }
+   },
+   "first rented flat": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 8,
+     "first_quartile_day": 5
+    },
+    "Regular": {
+     "pct": 100.0,
+     "median_day": 14,
+     "first_quartile_day": 7
+    },
+    "Casual": {
+     "pct": 100.0,
+     "median_day": 24,
+     "first_quartile_day": 13
+    },
+    "All": {
+     "pct": 100.0,
+     "median_day": 13,
+     "first_quartile_day": 7
+    }
+   },
+   "new mid-range car": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 52,
+     "first_quartile_day": 44
+    },
+    "Regular": {
+     "pct": 78.5,
+     "median_day": 87,
+     "first_quartile_day": 72
+    },
+    "Casual": {
+     "pct": 1.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 66.4,
+     "median_day": 65,
+     "first_quartile_day": 55
+    }
+   },
+   "1-bed flat": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 54,
+     "first_quartile_day": 46
+    },
+    "Regular": {
+     "pct": 63.4,
+     "median_day": 85,
+     "first_quartile_day": 76
+    },
+    "Casual": {
+     "pct": 0.1,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 60.2,
+     "median_day": 65,
+     "first_quartile_day": 59
+    }
+   },
+   "upper car (M3 / Hellcat / M5)": {
+    "Daily": {
+     "pct": 81.5,
+     "median_day": 104,
+     "first_quartile_day": 87
+    },
+    "Regular": {
+     "pct": 18.3,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 35.8,
+     "median_day": null,
+     "first_quartile_day": 142
+    }
+   },
+   "senior": {
+    "Daily": {
+     "pct": 100.0,
+     "median_day": 11,
+     "first_quartile_day": 10
+    },
+    "Regular": {
+     "pct": 65.7,
+     "median_day": 13,
+     "first_quartile_day": 13
+    },
+    "Casual": {
+     "pct": 1.3,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 61.4,
+     "median_day": 11,
+     "first_quartile_day": 11
+    }
+   },
+   "manager": {
+    "Daily": {
+     "pct": 42.8,
+     "median_day": null,
+     "first_quartile_day": 36
+    },
+    "Regular": {
+     "pct": 0.1,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 15.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "CEO": {
+    "Daily": {
+     "pct": 5.8,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 2.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "supercar (911 / R8 / Urus / Huracán)": {
+    "Daily": {
+     "pct": 17.7,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.1,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 6.2,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
+   "own a house": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   }
+  }
+ },
+ "salaries": {
+  "Skilled trades": {
+   "Junior": {
+    "gross": 125,
+    "tax": 2,
+    "net": 123
+   },
+   "Senior": {
+    "gross": 200,
+    "tax": 10,
+    "net": 190
+   },
+   "Manager": {
+    "gross": 325,
+    "tax": 30,
+    "net": 295
+   },
+   "CEO": {
+    "gross": 560,
+    "tax": 93,
+    "net": 467
+   }
+  },
+  "Operators & drivers": {
+   "Junior": {
+    "gross": 105,
+    "tax": 0,
+    "net": 105
+   },
+   "Senior": {
+    "gross": 170,
+    "tax": 7,
+    "net": 163
+   },
+   "Manager": {
+    "gross": 275,
+    "tax": 20,
+    "net": 255
+   },
+   "CEO": {
+    "gross": 470,
+    "tax": 66,
+    "net": 404
+   }
+  },
+  "Service & retail": {
+   "Junior": {
+    "gross": 90,
+    "tax": 0,
+    "net": 90
+   },
+   "Senior": {
+    "gross": 145,
+    "tax": 4,
+    "net": 141
+   },
+   "Manager": {
+    "gross": 235,
+    "tax": 14,
+    "net": 221
+   },
+   "CEO": {
+    "gross": 405,
+    "tax": 46,
+    "net": 359
+   }
+  }
+ },
+ "car_prices": {
+  "miata": 1200,
+  "sedan98": 1200,
+  "taxi": 3000,
+  "rwd24": 3100,
+  "wrxsti": 3000,
+  "ae86": 3500,
+  "evo9": 4000,
+  "hothatch": 4500,
+  "offroad": 5200,
+  "r32": 6000,
+  "viper": 6000,
+  "challenger": 7200,
+  "fastback65": 7500,
+  "sport3": 7800,
+  "mach1": 9000,
+  "coupe85": 9500,
+  "sportsaloon": 11000,
+  "jgt98": 11000,
+  "charger": 13000,
+  "v8sport": 15000,
+  "saloon90": 15000,
+  "rearturbo": 16000,
+  "etype": 16000,
+  "midv10": 21000,
+  "awd99": 22000,
+  "urus": 24000,
+  "huracan": 26000,
+  "svj": 55000,
+  "gt12": 80000,
+  "p1": 160000,
+  "venom": 210000,
+  "amgone": 270000,
+  "f40": 300000
+ }
+}

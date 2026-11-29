@@ -1,0 +1,154 @@
+{
+  "_doc": "Motoropolis Online - Season 1 economy DRAFT (proposal, not live). Read by tools/econ_sim.py. Money is whole game dollars ($). Nothing here is applied to the database or the city data until approved (see docs/ECONOMY_S1.md).",
+  "version": "s1-draft-1",
+  "scales": {
+    "_doc": "Two-scale rule. Assets (cars, houses) = real-world reference price x K_ASSET. Daily life (food, fuel, services, rent, clothes) = real price x K_LIFE. Salaries sit near K_LIFE x real wages, so assets are ~4x cheaper relative to pay than in real life (progression compression).",
+    "K_ASSET": 0.10,
+    "K_LIFE": 0.5
+  },
+  "careers": {
+    "_doc": "daily_salary = family junior base x tier multiplier (rounded to 5). Promotion needs days worked (salary claims), XP and a free seat (seat share of the family's players). Inactivity: 7 days with no claim = job lost (back to junior applications).",
+    "tiers": [
+      {"tier": 1, "name": "Junior",  "mult": 1.0, "days": 0,  "xp": 0,     "seat_share": 1.0},
+      {"tier": 2, "name": "Senior",  "mult": 1.6, "days": 10, "xp": 1200,  "seat_share": 0.60},
+      {"tier": 3, "name": "Manager", "mult": 2.6, "days": 35, "xp": 4500,  "seat_share": 0.15},
+      {"tier": 4, "name": "CEO",     "mult": 4.5, "days": 70, "xp": 9000,  "seat_share": 0.02}
+    ],
+    "xp_per_day": 100,
+    "xp_shift_bonus_max": 60,
+    "inactive_days_job_loss": 7,
+    "families": [
+      {"id": "A", "name": "Skilled trades",    "junior": 125, "share": 0.30,
+       "jobs": ["oficina.mechanic 130", "inspecao.inspector 125", "reboques.driver 125", "stand.salesman 120 (+commission, Phase 5)"]},
+      {"id": "B", "name": "Operators & drivers", "junior": 105, "share": 0.40,
+       "jobs": ["pneus.technician 110", "fabrica.assembly 105", "taxi.driver 105", "bus.driver 105", "pecas.warehouse 100", "sucata.crusher 100"]},
+      {"id": "C", "name": "Service & retail",  "junior": 90,  "share": 0.30,
+       "jobs": ["lavagem.attendant 90", "bomba.fuel 90", "bomba.cashier 90", "market.cashier 90", "sanit.collector 90", "parque.attendant 85", "news.vendor 85"]}
+    ],
+    "tier_titles": {
+      "oficina": ["Mechanic", "Senior Mechanic", "Workshop Manager", "Workshop CEO"],
+      "stand": ["Car Salesman", "Senior Salesman", "Sales Manager", "Dealership CEO"],
+      "inspecao": ["Inspector", "Senior Inspector", "Test Centre Manager", "Inspection CEO"],
+      "reboques": ["Tow Truck Driver", "Dispatcher", "Fleet Manager", "Towing CEO"],
+      "pneus": ["Tire Technician", "Senior Tire Tech", "Tire Shop Manager", "Tire Shop CEO"],
+      "fabrica": ["Assembly Worker", "Line Lead", "Plant Manager", "Factory CEO"],
+      "taxi": ["Taxi Driver", "Senior Driver", "Taxi Dispatcher", "Taxi Company CEO"],
+      "bus": ["Bus Driver", "Senior Driver", "Depot Manager", "Transit CEO"],
+      "pecas": ["Warehouse Worker", "Parts Van Driver", "Warehouse Manager", "Parts CEO"],
+      "sucata": ["Crusher Operator", "Yard Lead", "Yard Manager", "Scrapyard CEO"],
+      "lavagem": ["Wash Attendant", "Detailer", "Car Wash Manager", "Car Wash CEO"],
+      "bomba": ["Fuel Attendant / Cashier", "Shift Lead", "Station Manager", "Fuel Station CEO"],
+      "market": ["Supermarket Cashier", "Shift Supervisor", "Store Manager", "Supermarket CEO"],
+      "sanit": ["Garbage Collector", "Garbage Truck Driver", "Route Manager", "Sanitation Director"],
+      "parque": ["Parking Attendant", "Senior Attendant", "Car Park Manager", "Parking CEO"],
+      "news": ["Newspaper Vendor", "Reporter", "Editor", "Editor-in-Chief"]
+    }
+  },
+  "tax": {
+    "_doc": "Income tax on each salary claim, marginal brackets on the daily amount.",
+    "income_brackets": [[100, 0.0], [250, 0.10], [400, 0.20], [1000000000, 0.30]],
+    "car_registration_pct": 0.03,
+    "car_registration_min": 40,
+    "road_tax_insurance_week_pct": 0.0025,
+    "road_tax_insurance_week_min": 5,
+    "property_tax_week_pct": 0.0015,
+    "p2p_sale_fee_pct": 0.05,
+    "auction_fee_pct": 0.08,
+    "p2p_price_band": [0.5, 1.5]
+  },
+  "cars": {
+    "_doc": "real_usd = real-world reference (current MSRP for current models, typical market value for classics/collector cars). game = real_usd x K_ASSET, rounded. sale: new = sold new at the dealership; used = NPC used lot / player market only; auction = limited units per season.",
+    "models": [
+      {"glb": "miata",       "n": "1989 Japanese roadster 1.6 (MX-5 NA)",          "real_usd": 12000,   "sale": "used",    "cls": "classic"},
+      {"glb": "sedan98",     "n": "1998 German sedan (E39 5 Series class)",        "real_usd": 12000,   "sale": "used",    "cls": "used"},
+      {"glb": "taxi",        "n": "City taxi (fleet sedan)",                       "real_usd": 30000,   "sale": "none",    "cls": "fleet"},
+      {"glb": "rwd24",       "n": "Japanese RWD coupe 2.4 (GR86 / BRZ)",          "real_usd": 31000,   "sale": "new",     "cls": "entry"},
+      {"glb": "wrxsti",      "n": "2018 Japanese AWD turbo sedan 2.5 (WRX STI)",   "real_usd": 30000,   "sale": "used",    "cls": "used"},
+      {"glb": "ae86",        "n": "1983 Japanese hatchback 1.6 (AE86)",            "real_usd": 35000,   "sale": "used",    "cls": "classic"},
+      {"glb": "evo9",        "n": "2006 Japanese rally sedan AWD (Evo IX)",        "real_usd": 40000,   "sale": "used",    "cls": "used"},
+      {"glb": "hothatch",    "n": "Hot hatch 2.0 turbo (Golf R / Type R class)",   "real_usd": 45000,   "sale": "new",     "cls": "mid"},
+      {"glb": "offroad",     "n": "Off-road pickup V6 (Tacoma TRD Pro class)",     "real_usd": 52000,   "sale": "new",     "cls": "mid"},
+      {"glb": "r32",         "n": "1989 Japanese AWD coupe 2.6 (Skyline GT-R R32)","real_usd": 60000,   "sale": "used",    "cls": "classic"},
+      {"glb": "viper",       "n": "1992 American V10 roadster (Viper RT/10)",      "real_usd": 60000,   "sale": "used",    "cls": "classic"},
+      {"glb": "challenger",  "n": "2020 American muscle coupe (Hellcat class)",    "real_usd": 72000,   "sale": "new",     "cls": "upper"},
+      {"glb": "fastback65",  "n": "1965 American fastback V8 (Mustang K-code)",    "real_usd": 75000,   "sale": "used",    "cls": "classic"},
+      {"glb": "sport3",      "n": "German sport sedan 3.0 (M3 class)",            "real_usd": 78000,   "sale": "new",     "cls": "upper"},
+      {"glb": "mach1",       "n": "1969 Mustang Mach 1 (428 CJ)",                  "real_usd": 90000,   "sale": "used",    "cls": "classic"},
+      {"glb": "coupe85",     "n": "1985 German coupe 2.3 (E30 M3 class)",          "real_usd": 95000,   "sale": "used",    "cls": "classic"},
+      {"glb": "sportsaloon", "n": "Sport saloon 4-door (M5 / E63 class)",         "real_usd": 110000,  "sale": "new",     "cls": "upper"},
+      {"glb": "jgt98",       "n": "1998 Japanese GT 3.0 turbo (Supra Mk4 Turbo)", "real_usd": 110000,  "sale": "used",    "cls": "classic"},
+      {"glb": "charger",     "n": "1970 American muscle car V8 supercharged",      "real_usd": 130000,  "sale": "used",    "cls": "classic"},
+      {"glb": "v8sport",     "n": "1963 American coupe V8 (split-window class)",   "real_usd": 150000,  "sale": "used",    "cls": "classic"},
+      {"glb": "saloon90",    "n": "1990 Evo sedan 2.5 (190E Evo class)",           "real_usd": 150000,  "sale": "used",    "cls": "classic"},
+      {"glb": "rearturbo",   "n": "German rear-engine turbo coupe (911 class)",   "real_usd": 160000,  "sale": "new",     "cls": "super"},
+      {"glb": "etype",       "n": "1961 British roadster (E-Type S1)",             "real_usd": 160000,  "sale": "used",    "cls": "classic"},
+      {"glb": "midv10",      "n": "Mid-engine supercar V10 (R8 V10 class)",       "real_usd": 210000,  "sale": "new",     "cls": "super"},
+      {"glb": "awd99",       "n": "1999 Japanese AWD coupe (Skyline GT-R R34)",   "real_usd": 220000,  "sale": "used",    "cls": "classic"},
+      {"glb": "urus",        "n": "Italian super SUV V8 (Urus)",                  "real_usd": 240000,  "sale": "new",     "cls": "super"},
+      {"glb": "huracan",     "n": "Lamborghini Huracán",                           "real_usd": 260000,  "sale": "new",     "cls": "super"},
+      {"glb": "svj",         "n": "Italian V12 supercar (Aventador SVJ)",          "real_usd": 550000,  "sale": "auction", "cls": "hyper", "units_s1": 5},
+      {"glb": "gt12",        "n": "Italian GT V12 (599 GTO)",                      "real_usd": 800000,  "sale": "auction", "cls": "hyper", "units_s1": 3},
+      {"glb": "p1",          "n": "British hybrid hypercar (P1)",                  "real_usd": 1600000, "sale": "auction", "cls": "hyper", "units_s1": 2},
+      {"glb": "venom",       "n": "American twin-turbo V8 hypercar (Venom F5)",    "real_usd": 2100000, "sale": "auction", "cls": "hyper", "units_s1": 1},
+      {"glb": "amgone",      "n": "German F1-engine hypercar (AMG ONE)",           "real_usd": 2700000, "sale": "auction", "cls": "hyper", "units_s1": 1},
+      {"glb": "f40",         "n": "1987 Italian twin-turbo supercar (F40)",        "real_usd": 3000000, "sale": "auction", "cls": "hyper", "units_s1": 1}
+    ],
+    "used_rules": {
+      "_doc": "NPC used-lot price = game x condition. NPC trade-in/buy-back = game x condition x 0.70 x mileage factor. Modern cars lose 15% on first resale and 1% per 1,000 km / 620 mi driven in game, floor 45% of game price. Classics (cls classic) do not lose value with age, only with condition and mileage (0.5%/1,000 km, floor 70%).",
+      "condition": {"Concours": 1.15, "Good": 1.0, "Fair": 0.8, "Rough": 0.65},
+      "first_resale_drop": 0.15,
+      "per_1000km_modern": 0.01,
+      "per_1000km_classic": 0.005,
+      "floor_modern": 0.45,
+      "floor_classic": 0.70,
+      "npc_buyback": 0.70
+    }
+  },
+  "services": {
+    "_doc": "Real-world style quotes x K_LIFE. Repair labour $30/h (real ~$120/h ... x0.5 of the offline TC $60/h). Parts = offline SVC parts (TC ~ real USD) x 0.5 x price class (1 / 1.25 / 1.7 / 2.6 / 4 by real price <40k / <100k / <300k / <1M / more).",
+    "fuel_per_l": 0.50, "diesel_per_l": 0.55, "premium_per_l": 0.60,
+    "fuel_per_gal": 1.89, "diesel_per_gal": 2.08, "premium_per_gal": 2.27,
+    "labour_per_h": 30, "tyre_labour_per_h": 26,
+    "wash": {"Basic wash": 6, "Premium wash": 12, "Full valet": 24, "Large vehicle surcharge": 2, "Add-on (air freshener / tyre shine / rain repellent)": 2},
+    "inspection": {"Periodic inspection (petrol)": 18, "Periodic inspection (diesel)": 21, "Retest within 30 days": 6, "every_days": 30, "late_fine": 50},
+    "tyres_each": {"195/65 R15": 31, "205/55 R16": 37, "225/45 R17": 48, "235/40 R18": 64, "255/35 R19": 83, "275/30 R20": 120},
+    "tow": {"Tow to the repair shop": 45, "per_km_over_5km": 2},
+    "parking": {"Car park per hour": 1, "Car park per day": 6, "Parking fine": 30},
+    "sim_daily": {"fuel_l_per_play_day": 7, "fault_prob_per_play_day": 0.035, "fault_mean_cost_cls1": 150, "wash_prob": 0.25}
+  },
+  "needs": {
+    "_doc": "Phase 3. A played day needs ~2,400 kcal + 2 L / 0.5 gal of drinks. A fair daily basket is ~$15-18. Skipped days cost nothing (needs freeze while offline).",
+    "items": [
+      ["Water 0.5 L / 17 oz", 0.5], ["Coffee", 1], ["Soft drink can", 1], ["Energy drink", 2], ["Fresh juice", 2.5],
+      ["Sandwich", 3], ["Hot dog", 2.5], ["Slice of pizza", 2], ["Burger + fries", 6], ["Salad bowl", 5],
+      ["Diner meal", 8], ["Restaurant dinner", 15], ["Supermarket groceries (3 meals, home)", 9], ["Firehouse chili (staff canteen)", 3]
+    ],
+    "daily_basket_sim": 16
+  },
+  "housing": {
+    "_doc": "Phase 4. Rent billed weekly; move-in = 1 week deposit (refundable) + first week. Eviction after 2 unpaid weeks (deposit kept). Buy price = real x K_ASSET; property tax 0.15%/week.",
+    "rent_day": {"Shelter bed (free, poor rest)": 0, "Shared room": 10, "Studio": 20, "1-bed flat": 35, "2-bed flat + garage": 60, "House + 2-car garage": 110, "Penthouse": 250},
+    "buy": {"Studio": [115000, 11500], "1-bed flat": [215000, 21500], "2-bed flat + garage": [350000, 35000], "House + 2-car garage": [600000, 60000], "Villa + 4-car garage": [1500000, 150000], "Penthouse": [2500000, 250000]},
+    "garage_slots": {"Shelter bed (free, poor rest)": 0, "Shared room": 0, "Studio": 1, "1-bed flat": 1, "2-bed flat + garage": 2, "House + 2-car garage": 2, "Villa + 4-car garage": 4, "Penthouse": 3},
+    "extra_garage_slot_day": 8,
+    "pc": {"Basic PC (job portal, bank)": 120, "Gaming PC (orders + bank + stream deck)": 450}
+  },
+  "clothing": {
+    "_doc": "Planned shop: real x K_LIFE for basics, plus premium / limited items as late sinks.",
+    "items": [
+      ["Cap", 8], ["Beanie", 8], ["T-shirt", 10], ["Hoodie", 25], ["Work jacket", 30], ["Bomber jacket", 45], ["Leather jacket", 120],
+      ["Jeans", 20], ["Cargo trousers", 22], ["Sneakers", 30], ["Boots", 45], ["Sunglasses", 15], ["Watch", 60], ["Gold chain", 250],
+      ["Re-colour any item", 5], ["Racing suit (drag)", 180], ["Designer jacket", 600], ["Luxury watch", 2500], ["Season 1 limited jacket (numbered)", 5000]
+    ],
+    "car_custom": [["Respray (solid)", 150], ["Respray (metallic / pearl)", 300], ["Wrap (matte / satin)", 450], ["Custom plate", 250], ["Window tint", 60], ["Wheels (set)", 400], ["Wheels premium (set)", 1200]]
+  },
+  "sim": {
+    "players": 3000, "days": 60, "days_long": 180, "seed": 7,
+    "archetypes": [
+      {"name": "Daily",   "share": 0.35, "play_p": 0.95},
+      {"name": "Regular", "share": 0.40, "play_p": 0.70},
+      {"name": "Casual",  "share": 0.25, "play_p": 0.35}
+    ],
+    "cash_buffer_days": 5
+  }
+}
