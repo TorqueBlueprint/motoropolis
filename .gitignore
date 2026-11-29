@@ -1,0 +1,4 @@
+
+# Mixamo source files must never be committed (license): only assets/people/anims/mixamo_lib.glb
+*.fbx
+*.FBX

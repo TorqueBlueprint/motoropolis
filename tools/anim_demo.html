@@ -1,0 +1,132 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motoropolis anim demo</title>
+<!-- Standalone test page for src/js/people/anims.js (NOT part of the site build).
+     Serve the repo root over http and open /tools/anim_demo.html
+     ?sheet=1  contact sheet (characters x clips, frozen at given phases)
+     ?walk=1   side view: characters walk/run across a tiled floor at the clips' natural speed (foot sliding check) -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+ html,body{margin:0;height:100%;background:#1d2127;color:#e8eaed;font:13px system-ui,sans-serif;overflow:hidden}
+ #ui{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 20px);z-index:2}
+ #ui button{background:#2d333c;color:#e8eaed;border:1px solid #444c57;border-radius:4px;padding:3px 8px;cursor:pointer}
+ #ui button.on{background:#3b6fd8;border-color:#3b6fd8}
+ #info{position:absolute;left:10px;bottom:8px;opacity:.8;z-index:2}
+ canvas{display:block}
+ .lbl{position:absolute;color:#fff;font:600 12px system-ui;text-shadow:0 1px 2px #000;pointer-events:none;z-index:1}
+</style></head>
+<body><div id="ui"></div><div id="info">loading...</div>
+<script src="../src/js/people/anims.js"></script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';
+
+const Q = new URLSearchParams(location.search);
+const SHEET = Q.has('sheet'), WALK = Q.has('walk');
+const CHARS = (Q.get('chars') || 'p_office_worker,p_young_woman_civil,p_police_officer,p_car_mechanic').split(',');
+const FEMALE = n => /woman/.test(n);
+const SHEET_CLIPS = (Q.get('clips') || 'idle,walk,run,wave,typing,kneel').split(',');
+
+const ld0 = new GLTFLoader(); const dl = new DRACOLoader(); dl.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/libs/draco/gltf/'); ld0.setDRACOLoader(dl);
+// same .gz-first loading as the site (index.html)
+const ld = {loadAsync: async u => { if (typeof DecompressionStream !== 'undefined') { try { const r = await fetch(u + '.gz'); if (r.ok) { const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return await ld0.parseAsync(buf, u.slice(0, u.lastIndexOf('/') + 1)); } } catch (e) {} } return ld0.loadAsync(u); }};
+
+const R = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight); R.shadowMap.enabled = true;
+document.body.appendChild(R.domElement);
+const scene = new T.Scene(); scene.background = new T.Color('#2a3038');
+scene.add(new T.HemisphereLight('#dfe8ff', '#4a4038', 1.6));
+const sun = new T.DirectionalLight('#fff', 2.2); sun.position.set(4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 20, bottom: -20}); scene.add(sun);
+const cam = new T.PerspectiveCamera(35, innerWidth / innerHeight, .1, 200);
+
+const ANIMS = makeAnims(T, {url: '../assets/people/anims/mixamo_lib.glb', loader: ld});
+const [_, ...models] = await Promise.all([ANIMS.load(), ...CHARS.map(c => ld.loadAsync('../assets/people/' + c + '.glb'))]);
+
+// instance like the game does (SkeletonUtils clone, scaled to 1.8 m, feet on y=0) - arms are left in the bind pose
+function makePerson(i) {
+  const g = new T.Group(); const m = SU.clone(models[i].scene); g.add(m);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m, true); const sc = 1.8 / (bb.max.y - bb.min.y);
+  m.scale.multiplyScalar(sc); m.position.y = -bb.min.y * sc; g.updateMatrixWorld(true);
+  const c = ANIMS.attach(g, {female: FEMALE(CHARS[i])}); g.userData.ctl = c; return g;
+}
+const floorTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#59626e'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#6c7683'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64);
+  const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.colorSpace = T.SRGBColorSpace; return t; })();
+function floor(w, d, x = 0, z = 0) { const t = floorTex.clone(); t.needsUpdate = true; t.repeat.set(w / 1, d / 1);
+  const f = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({map: t, roughness: .9})); f.rotation.x = -Math.PI / 2; f.position.set(x, 0, z); f.receiveShadow = true; scene.add(f); return f; }
+const labels = [];
+function label(txt, obj, dy = 2.05) { const d = document.createElement('div'); d.className = 'lbl'; d.textContent = txt; document.body.appendChild(d); labels.push([d, obj, dy]); }
+function placeLabels() { for (const [d, o, dy] of labels) { const v = new T.Vector3(); o.getWorldPosition(v); v.y += dy; v.project(cam);
+  d.style.left = ((v.x + 1) / 2 * innerWidth - d.offsetWidth / 2) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; } }
+// seat for seated clips (typing / work_device / sit_idle): a box under the hips
+function seatFor(g) { const h = g.getObjectByProperty('isBone', true); const hips = g.userData.ctl.rig.hips; g.updateMatrixWorld(true);
+  const p = new T.Vector3(); hips.getWorldPosition(p); const y = p.y - .13; const s = new T.Mesh(new T.BoxGeometry(.5, y, .45), new T.MeshStandardMaterial({color: '#8a5a3c'}));
+  s.position.set(p.x, y / 2, p.z - .05); s.castShadow = s.receiveShadow = true; scene.add(s); return s; }
+const minFootY = g => { const r = g.userData.ctl.rig.B; let m = 9; for (const n of ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot', 'LeftToe_End', 'RightToe_End']) if (r[n]) { const v = new T.Vector3(); r[n].getWorldPosition(v); m = Math.min(m, v.y); } return m; };
+const meshMinY = g => new T.Box3().setFromObject(g, true).min.y;
+const people = []; window.__stats = {};
+// reference: the bare Y Bot skeleton from the library playing the ORIGINAL clip, drawn as sticks
+function ybot(clip) {
+  const root = SU.clone(ANIMS.scene); const mat = new T.MeshStandardMaterial({color: '#e0a030', roughness: .5});
+  const bones = []; root.traverse(o => { if (o !== root && o.parent && o.parent !== root && !/End|4$/.test(o.name)) bones.push(o); });
+  for (const o of bones) { const L = o.position.length(); if (L < .02) continue; const c = new T.Mesh(new T.CylinderGeometry(.018, .018, L, 6), mat);
+    c.position.copy(o.position).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), o.position.clone().normalize()); c.castShadow = true; o.parent.add(c); }
+  const head = root.getObjectByName('mixamorigHead'); if (head) { const h = new T.Mesh(new T.SphereGeometry(.1, 12, 8), mat); h.position.y = .1; head.add(h); }
+  const g = new T.Group(); g.add(root); const mx = new T.AnimationMixer(root); g.userData.mx = mx; if (clip) { const a = mx.clipAction(clip); a.play(); g.userData.a = a; } return g;
+}
+
+if (SHEET) {
+  // rows = characters, cols = clips; each frozen at a phase (walk/run at 25%, others at 45%)
+  const PH = {idle: .3, walk: .25, run: .25, wave: .5, typing: .35, kneel: .99, sit_idle: .3, work_device: .4};
+  const DX = 1.6, DZ = 2.2, NR = CHARS.length + (Q.has('ref') ? 1 : 0); floor(SHEET_CLIPS.length * DX + 2, NR * DZ + 2, (SHEET_CLIPS.length - 1) * DX / 2, (CHARS.length - 1) * DZ / 2 - (NR - CHARS.length) * DZ / 2);
+  CHARS.forEach((c, i) => SHEET_CLIPS.forEach((cl, j) => {
+    const g = makePerson(i); g.position.set(j * DX, 0, i * DZ); g.rotation.y = .5; scene.add(g); people.push(g);
+    const ctl = g.userData.ctl; const a = ctl.play(cl, {fade: 0}); ctl.update(0); a.time = (PH[cl] ?? .45) * a.getClip().duration; a.paused = true; ctl.update(0); g.updateMatrixWorld(true);
+    if (ANIMS.meta[cl] && ANIMS.meta[cl].seated) seatFor(g);
+    window.__stats[c + ':' + cl] = {foot: +minFootY(g).toFixed(3), mesh: +meshMinY(g).toFixed(3)};
+    if (i === 0) label(cl, g, 2.15);
+  }));
+  if (Q.has('ref')) SHEET_CLIPS.forEach((cl, j) => { const g = ybot(ANIMS.raw[cl]); g.position.set(j * DX, 0, -DZ); g.rotation.y = .5; scene.add(g);
+    const a = g.userData.a; a.time = (PH[cl] ?? .45) * a.getClip().duration; a.paused = true; g.userData.mx.update(0); if (j === 0) label('Y Bot source', g, 2.2); });
+  const rows = CHARS.length + (Q.has('ref') ? 1 : 0), cx = (SHEET_CLIPS.length - 1) * DX / 2, cz = (CHARS.length - 1) * DZ / 2 - (Q.has('ref') ? DZ / 2 : 0);
+  const dist = Math.max(SHEET_CLIPS.length * DX * .95, rows * DZ * 1.25) + 1; cam.position.set(cx, .8 + dist * .5, cz + dist * .87); cam.lookAt(cx, .7, cz + .2);
+} else if (WALK) {
+  // side view: idle | walk | run lanes; characters move at the clip's natural speed (loco blend), floor tiles = 1 m
+  floor(90, 16, 20, 2.5); const lanes = [0, 1.7, 3.4, 5.1]; const INFO = document.getElementById('info'); INFO.style.cssText += ';font-size:15px;opacity:1'; window.__info = INFO;
+  CHARS.forEach((c, i) => { const g = makePerson(i); g.position.set(-6, 0, lanes[i]); g.rotation.y = Math.PI / 2; scene.add(g); people.push(g); label(CHARS[i].replace('p_', ''), g); });
+  window.__speeds = people.map((g, i) => ({c: CHARS[i], walk: +g.userData.ctl.naturalSpeed('walk').toFixed(2), run: +g.userData.ctl.naturalSpeed('run').toFixed(2)}));
+  cam.position.set(-3, 3.2, 11); cam.lookAt(0, .8, 2.5);
+} else {
+  floor(20, 20); const CL = ['idle', 'walk', 'run', 'wave', 'typing', 'kneel'];
+  CHARS.forEach((c, i) => { const g = makePerson(i); g.position.set((i - (CHARS.length - 1) / 2) * 1.4, 0, 0); scene.add(g); people.push(g); g.userData.ctl.play(CL[i % CL.length]); label(c.replace('p_', ''), g); });
+  cam.position.set(0, 2.2, 7.5); cam.lookAt(0, 1, 0);
+  const ui = document.getElementById('ui'); let seats = [];
+  const mk = (n, f) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { ui.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); f(); }; ui.appendChild(b); };
+  mk('loco 0..5 m/s', () => { seats.forEach(s => scene.remove(s)); seats = []; people.forEach(g => g.userData.ctl.loco(0)); window.__locoT = 0; });
+  for (const n of ANIMS.names) mk(n, () => { window.__locoT = null; seats.forEach(s => scene.remove(s)); seats = [];
+    people.forEach(g => { g.userData.ctl.play(n, {then: null}); }); if (ANIMS.meta[n].seated || /^sit/.test(n)) setTimeout(() => people.forEach(g => seats.push(seatFor(g))), 400); });
+}
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+if (!WALK) document.getElementById('info').textContent = `${ANIMS.names.length} clips: ${ANIMS.names.join(' ')}`;
+
+// walk test schedule: 0-2 s idle, 2-6 s ramp to walk speed, 6-9 s hold walk, 9-12 s ramp to run, 12-15 run
+let simT = 0; const clock = new T.Clock();
+function step(dt) {
+  simT += dt;
+  if (WALK) people.forEach(g => { const c = g.userData.ctl; const vw = c.naturalSpeed('walk'), vr = c.naturalSpeed('run');
+    const v = simT < 1 ? 0 : simT < 3 ? vw * (simT - 1) / 2 : simT < 6 ? vw : simT < 8 ? vw + (vr - vw) * (simT - 6) / 2 : vr;
+    c.loco(v); g.position.x += v * dt; if (g === people[0]) window.__info.textContent = `loco blend at the clips' natural speed (tiles = 1 m)   t=${simT.toFixed(1)}s   office_worker v=${v.toFixed(2)} m/s`; });
+  else if (window.__locoT != null) { window.__locoT += dt; const v = 2.5 + 2.5 * Math.sin(window.__locoT * .6 - Math.PI / 2); people.forEach(g => g.userData.ctl.loco(v)); }
+  for (const g of people) if (!SHEET) g.userData.ctl.update(dt);
+  if (WALK) { const xs = people.map(g => g.position.x); const cx = xs.reduce((a, b) => a + b, 0) / xs.length; cam.position.x = cx - 3.5; cam.lookAt(cx, .8, 2.5); }
+}
+window.__step = (dt, n) => { for (let i = 0; i < n; i++) step(dt); R.render(scene, cam); placeLabels(); };
+window.__foot = () => people.map(g => { const r = g.userData.ctl.rig.B; return ['LeftToeBase', 'RightToeBase'].map(n => { const v = new T.Vector3(); r[n].getWorldPosition(v); return [+v.x.toFixed(4), +v.y.toFixed(4)]; }); });
+window.__manual = Q.has('manual');
+function loop() { step(Math.min(.05, clock.getDelta())); R.render(scene, cam); placeLabels(); requestAnimationFrame(loop); }
+if (window.__manual) { R.render(scene, cam); placeLabels(); } else loop(); window.__ready = true;
+</script></body></html>
