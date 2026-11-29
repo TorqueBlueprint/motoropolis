@@ -42,6 +42,8 @@ view3d/lights_sky.js
 view3d/lod.js
 cars/vehicles3d.js
 people/people3d.js
+people/anims.js
+people/people_anim.js
 people/job_models.js
 people/stadium_players.js
 people/rig.js

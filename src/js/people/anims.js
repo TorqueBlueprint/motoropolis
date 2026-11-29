@@ -1,18 +1,18 @@
-// people/anims.js - Mixamo animation library + runtime retargeting for mixamorig characters.
-// NOT in src/manifest.txt yet (library + demo only). Plain script, no imports: makeAnims(T, opts)
-// can be inlined into the make3D(T,X) closure later, or used standalone (tools/anim_demo.html).
-//
-//   const ANIMS = makeAnims(THREE, {url: 'assets/people/anims/mixamo_lib.glb', loader: X.ld}); // loader: anything with loadAsync(url) -> gltf
-//   await ANIMS.load();                       // once; the library is ~470 KB gzipped, 40 clips
-//   const c = ANIMS.attach(person, {female: true});  // bones named mixamorig:* / mixamorig* (or the man.glb humanoid names; {boneMap} for others)
-//   c.play('wave', {fade: .3});               // one-shots return to the previous loop unless {then: null|'name'}
-//   c.loco(speed);                            // idle / walk / run blend by ground speed (world units per second)
-//   c.update(dt);                             // every frame
-//
-// Retarget: per bone the WORLD rotation delta from the Y Bot rest is applied to the character's rest
-// (after its rest pose is swung onto the Y Bot T-pose bone directions, so A-pose / lowered arms work),
-// rotations only; the Hips translation is scaled by leg length. Clips are baked lazily per rig and
-// cached, so clones of one model share the baked clips.
+//@ people/anims.js - Mixamo animation library + runtime retargeting for mixamorig characters.
+//@ In src/manifest.txt (inside the make3D(T,X) closure; used by people/people_anim.js). Plain script, no imports: makeAnims(T, opts)
+//@ also works standalone (tools/anim_demo.html).
+//@
+//@   const ANIMS = makeAnims(THREE, {url: 'assets/people/anims/mixamo_lib.glb', loader: X.ld}); // loader: anything with loadAsync(url) -> gltf
+//@   await ANIMS.load();                       // once; the library is ~470 KB gzipped, 40 clips
+//@   const c = ANIMS.attach(person, {female: true});  // bones named mixamorig:* / mixamorig* (or the man.glb humanoid names; {boneMap} for others)
+//@   c.play('wave', {fade: .3});               // one-shots return to the previous loop unless {then: null|'name'}
+//@   c.loco(speed);                            // idle / walk / run blend by ground speed (world units per second)
+//@   c.update(dt);                             // every frame
+//@
+//@ Retarget: per bone the WORLD rotation delta from the Y Bot rest is applied to the character's rest
+//@ (after its rest pose is swung onto the Y Bot T-pose bone directions, so A-pose / lowered arms work),
+//@ rotations only; the Hips translation is scaled by leg length. Clips are baked lazily per rig and
+//@ cached, so clones of one model share the baked clips.
 function makeAnims(T, opts) {
   opts = opts || {};
   const URL0 = opts.url || 'assets/people/anims/mixamo_lib.glb';

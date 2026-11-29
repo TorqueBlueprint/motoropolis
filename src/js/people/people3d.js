@@ -19,5 +19,5 @@
       if(t){p[i]=Math.min(255,t[0]*k);p[i+1]=Math.min(255,t[1]*k);p[i+2]=Math.min(255,t[2]*k)}}
      x.putImageData(d,0,0);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.flipY=base.map.flipY;tx.magFilter=T.NearestFilter;const nm=base.clone();nm.map=tx;MANMAT[key]=nm}
    o.material=MANMAT[key]});
-  g.userData.legs=[new T.Object3D(),new T.Object3D()];if(rig.UpperLegL&&rig.UpperLegR){g.updateMatrixWorld(true);const wq=new T.Quaternion();for(const k in rig){rig[k].b.getWorldQuaternion(wq);rig[k].ax=new T.Vector3(1,0,0).applyQuaternion(wq.invert()).normalize()}g.userData.rig=rig}return g}
+  g.userData.legs=[new T.Object3D(),new T.Object3D()];if(rig.UpperLegL&&rig.UpperLegR){g.updateMatrixWorld(true);const wq=new T.Quaternion();for(const k in rig){rig[k].b.getWorldQuaternion(wq);rig[k].ax=new T.Vector3(1,0,0).applyQuaternion(wq.invert()).normalize()}g.userData.rig=rig}paReg(g,m,'man');return g}
  const WQ=X?new T.Quaternion():null;

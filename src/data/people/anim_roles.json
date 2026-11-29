@@ -1,0 +1,23 @@
+{
+ "_note": "People animation + level of detail (src/js/people/people_anim.js). Models: every job/civil person loads levels.mid (assets/people/mid/, ~10k tris, replaces the old light assets/people/p_*.glb) and the nearest ones within hd.near metres of the camera (hd.inside indoors) swap to levels.hd, at most hd.max at once, released beyond hd.far. Same skeleton in both files, so the HD mesh is bound to the MID skeleton: one animation drives both, no pop. Animations: the Mixamo library (assets/people/anims/mixamo_lib.glb, src/js/people/anims.js); walkers blend idle/walk/run by their measured ground speed; a person standing still for a moment plays the clips of its role (job -> role below): [clip, weight, seconds] (seconds 0 = a one-shot played once). female: models that use the *_f clips.",
+ "levels": {"mid": "assets/people/mid/", "hd": "assets/people/hd/"},
+ "hd": {"near": 13, "far": 17, "inside": 32, "max": 8},
+ "female": ["p_young_woman_civil"],
+ "jobs": {
+  "Mechanic": "mech", "Tire Technician": "mech", "Pit Crew": "mech", "Crusher Operator": "mech", "Assembly Worker": "mech", "Warehouse Worker": "mech",
+  "Receptionist": "desk", "Cashier": "desk", "Supermarket Cashier": "desk", "Dispatcher": "desk", "Court Clerk": "desk", "Toll Operator": "desk", "Station Master": "desk", "Parking Attendant": "desk", "Fuel Attendant": "desk", "Wash Attendant": "desk",
+  "Car Salesman": "sales", "Real Estate Agent": "sales", "Shopkeeper": "sales", "Event Host": "sales", "Store Manager": "sales", "Supermarket CEO": "sales", "Market Vendor": "sales", "Newspaper Vendor": "sales",
+  "Police Officer": "cop", "Security Guard": "cop", "Detective": "cop", "Firefighter": "cop", "Fire Chief": "cop", "Park Ranger": "cop",
+  "Reporter": "talker", "Lawyer": "talker", "Mayor": "talker", "Judge": "talker", "Inspector": "talker", "Architect": "talker",
+  "civ": "civ"
+ },
+ "roles": {
+  "mech": [["idle", 2, 3], ["kneel", 3, 7], ["pick_up", 1, 0], ["point", 1, 0]],
+  "desk": [["idle", 3, 4], ["talk", 3, 5], ["talk2", 2, 4], ["wave", 0.5, 0]],
+  "sales": [["talk", 3, 5], ["point", 2, 0], ["idle", 2, 3], ["talk2", 1.5, 4], ["point2", 1, 0], ["wave", 0.6, 0], ["thumbs_up", 0.5, 0]],
+  "cop": [["idle", 5, 5], ["point", 1, 0], ["talk", 1, 4]],
+  "talker": [["idle", 3, 4], ["talk", 3, 5], ["talk2", 2, 4], ["point", 1, 0]],
+  "civ": [["idle", 6, 5], ["talk", 1.5, 4], ["thumbs_up", 0.3, 0], ["wave", 0.3, 0]],
+  "home": [["idle", 3, 4], ["talk2", 1, 4], ["thumbs_up", 0.5, 0], ["clap", 0.3, 3]]
+ }
+}
