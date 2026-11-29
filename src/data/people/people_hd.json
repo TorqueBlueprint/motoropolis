@@ -1,5 +1,5 @@
 {
- "_note": "HD versions of the job/civil people for the player avatar and close-ups (first person, Online, garages, interiors). Not wired into the city yet. Each HD file uses the same skeleton (node names, inverse binds) and walk clip as its light file, so it is a drop-in swap; height is the rest-pose (T-pose) mesh height in model units, identical scale to the light file. Built with tools/people_hd/build_hd.py from the owner's original Tripo GLBs.",
+ "_note": "HD versions of the job/civil people for the player avatar and close-ups (first person, Online, garages, interiors). Not wired into the city yet. Each HD file uses the same skeleton (node names, inverse binds) and walk clip as its light file, so it is a drop-in swap; height is the rest-pose (T-pose) mesh height in model units, identical scale to the light file. Built with tools/people_hd/build_hd.py from the owner's original Tripo GLBs. MID (assets/people/mid/): same skeleton, weights, bone names and walk clip as the HD file, simplified with meshoptimizer simplifyWithAttributes (quality edge-collapse, normal+UV aware, not vertex clustering) to ~10k tris, texture 1024 WebP, Draco; built with tools/people_hd/build_mid.mjs.",
  "people": {
   "p_bus_driver": {
    "light": "assets/people/p_bus_driver.glb",
@@ -10,7 +10,12 @@
    "height": 0.9746,
    "walk": true,
    "bytes": 797352,
-   "bytes_gz": 737209
+   "bytes_gz": 737209,
+   "mid": "assets/people/mid/p_bus_driver.glb",
+   "mid_tris": 9998,
+   "mid_tex": 1024,
+   "mid_bytes": 275624,
+   "mid_bytes_gz": 228608
   },
   "p_car_mechanic": {
    "light": "assets/people/p_car_mechanic.glb",
@@ -21,7 +26,12 @@
    "height": 0.9174,
    "walk": true,
    "bytes": 1088100,
-   "bytes_gz": 1025262
+   "bytes_gz": 1025262,
+   "mid": "assets/people/mid/p_car_mechanic.glb",
+   "mid_tris": 9998,
+   "mid_tex": 1024,
+   "mid_bytes": 317804,
+   "mid_bytes_gz": 270601
   },
   "p_christmas_market_vendor": {
    "light": "assets/people/p_christmas_market_vendor.glb",
@@ -32,7 +42,12 @@
    "height": 0.9284,
    "walk": false,
    "bytes": 906516,
-   "bytes_gz": 887127
+   "bytes_gz": 887127,
+   "mid": "assets/people/mid/p_christmas_market_vendor.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 264904,
+   "mid_bytes_gz": 254127
   },
   "p_detective": {
    "light": "assets/people/p_detective.glb",
@@ -43,7 +58,12 @@
    "height": 0.9801,
    "walk": true,
    "bytes": 1033432,
-   "bytes_gz": 971788
+   "bytes_gz": 971788,
+   "mid": "assets/people/mid/p_detective.glb",
+   "mid_tris": 9998,
+   "mid_tex": 1024,
+   "mid_bytes": 291240,
+   "mid_bytes_gz": 244384
   },
   "p_firefighter": {
    "light": "assets/people/p_firefighter.glb",
@@ -54,7 +74,12 @@
    "height": 0.9802,
    "walk": true,
    "bytes": 1082620,
-   "bytes_gz": 1002842
+   "bytes_gz": 1002842,
+   "mid": "assets/people/mid/p_firefighter.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 324004,
+   "mid_bytes_gz": 256931
   },
   "p_friendly_salesperson": {
    "light": "assets/people/p_friendly_salesperson.glb",
@@ -65,7 +90,12 @@
    "height": 0.98,
    "walk": true,
    "bytes": 959468,
-   "bytes_gz": 894119
+   "bytes_gz": 894119,
+   "mid": "assets/people/mid/p_friendly_salesperson.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 271856,
+   "mid_bytes_gz": 224912
   },
   "p_gas_station_attendant": {
    "light": "assets/people/p_gas_station_attendant.glb",
@@ -76,7 +106,12 @@
    "height": 0.9786,
    "walk": true,
    "bytes": 994044,
-   "bytes_gz": 932452
+   "bytes_gz": 932452,
+   "mid": "assets/people/mid/p_gas_station_attendant.glb",
+   "mid_tris": 10000,
+   "mid_tex": 1024,
+   "mid_bytes": 293476,
+   "mid_bytes_gz": 246173
   },
   "p_homeless": {
    "light": "assets/people/p_homeless.glb",
@@ -87,7 +122,12 @@
    "height": 0.977,
    "walk": true,
    "bytes": 1095100,
-   "bytes_gz": 1034830
+   "bytes_gz": 1034830,
+   "mid": "assets/people/mid/p_homeless.glb",
+   "mid_tris": 10000,
+   "mid_tex": 1024,
+   "mid_bytes": 305536,
+   "mid_bytes_gz": 258506
   },
   "p_news_reporter": {
    "light": "assets/people/p_news_reporter.glb",
@@ -98,7 +138,12 @@
    "height": 0.9782,
    "walk": true,
    "bytes": 982044,
-   "bytes_gz": 918229
+   "bytes_gz": 918229,
+   "mid": "assets/people/mid/p_news_reporter.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 271988,
+   "mid_bytes_gz": 225270
   },
   "p_office_worker": {
    "light": "assets/people/p_office_worker.glb",
@@ -109,7 +154,12 @@
    "height": 0.9779,
    "walk": true,
    "bytes": 893780,
-   "bytes_gz": 829707
+   "bytes_gz": 829707,
+   "mid": "assets/people/mid/p_office_worker.glb",
+   "mid_tris": 10000,
+   "mid_tex": 1024,
+   "mid_bytes": 252484,
+   "mid_bytes_gz": 205258
   },
   "p_park_ranger": {
    "light": "assets/people/p_park_ranger.glb",
@@ -120,7 +170,12 @@
    "height": 0.9777,
    "walk": true,
    "bytes": 999776,
-   "bytes_gz": 939037
+   "bytes_gz": 939037,
+   "mid": "assets/people/mid/p_park_ranger.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 292064,
+   "mid_bytes_gz": 244994
   },
   "p_police_officer": {
    "light": "assets/people/p_police_officer.glb",
@@ -131,7 +186,12 @@
    "height": 0.9776,
    "walk": true,
    "bytes": 961612,
-   "bytes_gz": 900648
+   "bytes_gz": 900648,
+   "mid": "assets/people/mid/p_police_officer.glb",
+   "mid_tris": 9998,
+   "mid_tex": 1024,
+   "mid_bytes": 270732,
+   "mid_bytes_gz": 223684
   },
   "p_sanitation_worker": {
    "light": "assets/people/p_sanitation_worker.glb",
@@ -142,7 +202,12 @@
    "height": 0.9785,
    "walk": true,
    "bytes": 1008672,
-   "bytes_gz": 947737
+   "bytes_gz": 947737,
+   "mid": "assets/people/mid/p_sanitation_worker.glb",
+   "mid_tris": 10000,
+   "mid_tex": 1024,
+   "mid_bytes": 288360,
+   "mid_bytes_gz": 241012
   },
   "p_tow_truck_driver": {
    "light": "assets/people/p_tow_truck_driver.glb",
@@ -153,7 +218,12 @@
    "height": 0.9772,
    "walk": true,
    "bytes": 1090404,
-   "bytes_gz": 1028614
+   "bytes_gz": 1028614,
+   "mid": "assets/people/mid/p_tow_truck_driver.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 324364,
+   "mid_bytes_gz": 277006
   },
   "p_young_man_civil": {
    "light": "assets/people/p_young_man_civil.glb",
@@ -164,7 +234,12 @@
    "height": 0.9786,
    "walk": true,
    "bytes": 1128212,
-   "bytes_gz": 1064641
+   "bytes_gz": 1064641,
+   "mid": "assets/people/mid/p_young_man_civil.glb",
+   "mid_tris": 9999,
+   "mid_tex": 1024,
+   "mid_bytes": 326588,
+   "mid_bytes_gz": 279795
   },
   "p_young_woman_civil": {
    "light": "assets/people/p_young_woman_civil.glb",
@@ -175,7 +250,12 @@
    "height": 0.9783,
    "walk": true,
    "bytes": 1005676,
-   "bytes_gz": 941718
+   "bytes_gz": 941718,
+   "mid": "assets/people/mid/p_young_woman_civil.glb",
+   "mid_tris": 10000,
+   "mid_tex": 1024,
+   "mid_bytes": 282432,
+   "mid_bytes_gz": 236486
   }
  }
 }
