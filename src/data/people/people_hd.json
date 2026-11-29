@@ -1,0 +1,181 @@
+{
+ "_note": "HD versions of the job/civil people for the player avatar and close-ups (first person, Online, garages, interiors). Not wired into the city yet. Each HD file uses the same skeleton (node names, inverse binds) and walk clip as its light file, so it is a drop-in swap; height is the rest-pose (T-pose) mesh height in model units, identical scale to the light file. Built with tools/people_hd/build_hd.py from the owner's original Tripo GLBs.",
+ "people": {
+  "p_bus_driver": {
+   "light": "assets/people/p_bus_driver.glb",
+   "hd": "assets/people/hd/p_bus_driver.glb",
+   "source": "bus driver.glb",
+   "tris": 59440,
+   "tex": 2048,
+   "height": 0.9746,
+   "walk": true,
+   "bytes": 797352,
+   "bytes_gz": 737209
+  },
+  "p_car_mechanic": {
+   "light": "assets/people/p_car_mechanic.glb",
+   "hd": "assets/people/hd/p_car_mechanic.glb",
+   "source": "car mechanic 3d model.glb",
+   "tris": 95783,
+   "tex": 2048,
+   "height": 0.9174,
+   "walk": true,
+   "bytes": 1088100,
+   "bytes_gz": 1025262
+  },
+  "p_christmas_market_vendor": {
+   "light": "assets/people/p_christmas_market_vendor.glb",
+   "hd": "assets/people/hd/p_christmas_market_vendor.glb",
+   "source": "christmas market vendor 3d model.glb",
+   "tris": 94187,
+   "tex": 2048,
+   "height": 0.9284,
+   "walk": false,
+   "bytes": 906516,
+   "bytes_gz": 887127
+  },
+  "p_detective": {
+   "light": "assets/people/p_detective.glb",
+   "hd": "assets/people/hd/p_detective.glb",
+   "source": "detective 3d model.glb",
+   "tris": 96984,
+   "tex": 2048,
+   "height": 0.9801,
+   "walk": true,
+   "bytes": 1033432,
+   "bytes_gz": 971788
+  },
+  "p_firefighter": {
+   "light": "assets/people/p_firefighter.glb",
+   "hd": "assets/people/hd/p_firefighter.glb",
+   "source": "firefighter 3d model.glb",
+   "tris": 97575,
+   "tex": 2048,
+   "height": 0.9802,
+   "walk": true,
+   "bytes": 1082620,
+   "bytes_gz": 1002842
+  },
+  "p_friendly_salesperson": {
+   "light": "assets/people/p_friendly_salesperson.glb",
+   "hd": "assets/people/hd/p_friendly_salesperson.glb",
+   "source": "friendly salesperson.glb",
+   "tris": 97035,
+   "tex": 2048,
+   "height": 0.98,
+   "walk": true,
+   "bytes": 959468,
+   "bytes_gz": 894119
+  },
+  "p_gas_station_attendant": {
+   "light": "assets/people/p_gas_station_attendant.glb",
+   "hd": "assets/people/hd/p_gas_station_attendant.glb",
+   "source": "gas station attendant.glb",
+   "tris": 96695,
+   "tex": 2048,
+   "height": 0.9786,
+   "walk": true,
+   "bytes": 994044,
+   "bytes_gz": 932452
+  },
+  "p_homeless": {
+   "light": "assets/people/p_homeless.glb",
+   "hd": "assets/people/hd/p_homeless.glb",
+   "source": "homeless man 3d model.glb",
+   "tris": 95190,
+   "tex": 2048,
+   "height": 0.977,
+   "walk": true,
+   "bytes": 1095100,
+   "bytes_gz": 1034830
+  },
+  "p_news_reporter": {
+   "light": "assets/people/p_news_reporter.glb",
+   "hd": "assets/people/hd/p_news_reporter.glb",
+   "source": "news reporter 3d model.glb",
+   "tris": 97921,
+   "tex": 2048,
+   "height": 0.9782,
+   "walk": true,
+   "bytes": 982044,
+   "bytes_gz": 918229
+  },
+  "p_office_worker": {
+   "light": "assets/people/p_office_worker.glb",
+   "hd": "assets/people/hd/p_office_worker.glb",
+   "source": "office worker 3d model.glb",
+   "tris": 93534,
+   "tex": 2048,
+   "height": 0.9779,
+   "walk": true,
+   "bytes": 893780,
+   "bytes_gz": 829707
+  },
+  "p_park_ranger": {
+   "light": "assets/people/p_park_ranger.glb",
+   "hd": "assets/people/hd/p_park_ranger.glb",
+   "source": "park ranger 3d model.glb",
+   "tris": 91151,
+   "tex": 2048,
+   "height": 0.9777,
+   "walk": true,
+   "bytes": 999776,
+   "bytes_gz": 939037
+  },
+  "p_police_officer": {
+   "light": "assets/people/p_police_officer.glb",
+   "hd": "assets/people/hd/p_police_officer.glb",
+   "source": "police officer 3d model.glb",
+   "tris": 95168,
+   "tex": 2048,
+   "height": 0.9776,
+   "walk": true,
+   "bytes": 961612,
+   "bytes_gz": 900648
+  },
+  "p_sanitation_worker": {
+   "light": "assets/people/p_sanitation_worker.glb",
+   "hd": "assets/people/hd/p_sanitation_worker.glb",
+   "source": "sanitation worker.glb",
+   "tris": 95667,
+   "tex": 2048,
+   "height": 0.9785,
+   "walk": true,
+   "bytes": 1008672,
+   "bytes_gz": 947737
+  },
+  "p_tow_truck_driver": {
+   "light": "assets/people/p_tow_truck_driver.glb",
+   "hd": "assets/people/hd/p_tow_truck_driver.glb",
+   "source": "tow truck driver.glb",
+   "tris": 95732,
+   "tex": 2048,
+   "height": 0.9772,
+   "walk": true,
+   "bytes": 1090404,
+   "bytes_gz": 1028614
+  },
+  "p_young_man_civil": {
+   "light": "assets/people/p_young_man_civil.glb",
+   "hd": "assets/people/hd/p_young_man_civil.glb",
+   "source": "young man civil 3d model.glb",
+   "tris": 101378,
+   "tex": 2048,
+   "height": 0.9786,
+   "walk": true,
+   "bytes": 1128212,
+   "bytes_gz": 1064641
+  },
+  "p_young_woman_civil": {
+   "light": "assets/people/p_young_woman_civil.glb",
+   "hd": "assets/people/hd/p_young_woman_civil.glb",
+   "source": "young woman civil 3d model.glb",
+   "tris": 95398,
+   "tex": 2048,
+   "height": 0.9783,
+   "walk": true,
+   "bytes": 1005676,
+   "bytes_gz": 941718
+  }
+ }
+}
