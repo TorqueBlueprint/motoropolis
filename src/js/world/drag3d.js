@@ -135,7 +135,7 @@
    // ---------- the loop through the day's heats ----------
    const secOfDay=()=>{const n=Date.now();return(n%864e5)/1000};
    function carFor(e){const c={kind:'car',len:(MODELS.find(m=>m.glb===e.glb)||{len:32}).len,wid:16,color:e.color,m:MODELS.find(m=>m.glb===e.glb)||{}};
-    const g=X&&X.cars&&X.cars[e.glb]?glbCar(c,e.glb):carMesh(c);g.traverse(o=>{o.userData.carPart=1});return g}
+    const g=X&&X.cars&&X.cars[e.glb]?glbCar(c,e.glb,{hd:1}):carMesh(c);g.traverse(o=>{o.userData.carPart=1});return g}
    // a heat: the day's heat i, or hh (a one-off challenge race, i = -2). The pass is run again with its telemetry (same
    // inputs, same times) for the replay, the HUD and the effects.
    function setHeat(i,hh){const d=D3.day,h=hh||d.heats[i];D3.heat=hh?-2:i;D3.h=h;

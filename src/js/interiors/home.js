@@ -37,7 +37,7 @@
    const HCARS=MODELS.filter(m=>m.glb&&!m.taxi&&!m.pickup&&m.price<=90000&&CAR_GLB[m.glb]&&!CAR_GLB[m.glb].keep); // everyday models that take a paint colour
    const HOVR=(typeof STATE==='object'&&STATE&&STATE.homes&&typeof STATE.homes==='object'&&!Array.isArray(STATE.homes))?STATE.homes:{};
    const hcolour=v=>{if(typeof v!=='string')return null;v=v.trim().toLowerCase();if(Object.prototype.hasOwnProperty.call(HPAL,v))return HPAL[v];return /^#[0-9a-f]{6}$/.test(v)?v:null};
-   function homeParams(n){const h=hhash('look:'+String(n).toLowerCase()),P={};HCOL.forEach((k,i)=>{const L=HDEF[k];P[k]=L[(h>>>(i*3))%L.length]});P.poster=HPOST[(h>>>20)%3];P.model=HCARS.length?HCARS[(h>>>11)%HCARS.length]:null;
+   function homeParams(n){const h=hhash('look:'+String(n).toLowerCase()),P={};HCOL.forEach((k,i)=>{const L=HDEF[k];P[k]=L[(h>>>(i*3))%L.length]});P.poster=HPOST[(h>>>20)%3];{const wi=WALL.findIndex(x=>x.toLowerCase()===String(n).toLowerCase()),HP=modelPool(true,wi<0?0:wi,HCARS);P.model=HP.length?HP[(h>>>11)%HP.length]:null}
     let o=Object.prototype.hasOwnProperty.call(HOVR,n)?HOVR[n]:null;if(!o){const k=Object.keys(HOVR).find(q=>q.toLowerCase()===String(n).toLowerCase());if(k)o=HOVR[k]}
     if(o&&typeof o==='object'){for(const k of HCOL){const c=hcolour(o[k]);if(c)P[k]=c}if(typeof o.poster==='string'&&HPOST.includes(o.poster.toLowerCase()))P.poster=o.poster.toLowerCase();
      if(typeof o.model==='string'){const m=HCARS.find(q=>q.glb===o.model.toLowerCase());if(m)P.model=m}}
@@ -281,7 +281,7 @@
     add(AT,new T.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.45,roughness:.8}),false);
     const gl=add(GL,new T.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:.16,roughness:.05,metalness:.1,depthWrite:false}),false);if(gl)gl.renderOrder=2;
     // the resident's car (the city's own car models, same as the traffic), picked for the resident; faces the roller door
-    const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:P.car,m:cm||{}});car.scale.setScalar(2);car.position.set(15.5,0,-1.1);car.rotation.y=H2;car.userData.share=1;R.add(car);HM.car=car;HM.cm=cm;
+    const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:P.car,m:cm||{}},{hd:1});car.scale.setScalar(2);car.position.set(15.5,0,-1.1);car.rotation.y=H2;car.userData.share=1;R.add(car);HM.car=car;HM.cm=cm;
     // the resident (civilian clothes at home) and a walk round the house
     HM.p=mkP(HM.S,null,(hh>>>8)%40,'civ');HM.p.userData.share=1;HM.wt=0;putP(HM.p,{x:-16.3,z:-2.5,ang:-H2},false);
     const S1=[-16.3,-2.5],K2=[-20,-7.6],S3=[1.3,-7.3],S4=[11.2,-8],S5=[20.6,-1.2],DL=[3,-5],DR=[7.2,-5];

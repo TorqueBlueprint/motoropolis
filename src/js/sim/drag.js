@@ -87,11 +87,11 @@ const DRAG=(()=>{
    done(){const o={dt:.05,rpm:s.rpm,asp,fuel:dsl?'D':'P',boost:B,hp:s.hp,drive:s.drive,gears:s.gears,lc,idle,sh};for(const k in A)o[k]=Float32Array.from(A[k]);return o}}}
  // ---- who races: every subscriber car (up to what the streets hold); Wall of Mechanics names drive theirs ----
  const plateOf=k=>{const r=rng(h32('plate|'+k)),l=()=>L2[Math.floor(r()*L2.length)];return `${l()}${l()}${l()} ${String(Math.floor(r()*10000)).padStart(4,'0')}`};
- function entrant(key,name){const hm=h32('car|'+key),m=MODELS[hm%MODELS.length],hc=h32('col|'+key),r=rng(h32('drv|'+key));
+ function entrant(key,name,idx){const P=modelPool(!!name,idx),hm=h32('car|'+key),m=P[hm%P.length],hc=h32('col|'+key),r=rng(h32('drv|'+key));
   return{id:(name?'n:':'a:')+key,name,plate:plateOf(key),glb:m.glb,model:m.n,color:m.taxi?'#f2b81d':COLORS[hc%COLORS.length],rt0:.415+r()*.11,cons:.3+r()*.7}}
  let eCache=null,eSig='';
  function entrants(){const nCars=Math.min(subs||0,typeof MAXCARS!=='undefined'?MAXCARS:400),named=WALL.slice(0,nCars);const sig=nCars+'|'+named.join('\n');if(sig===eSig)return eCache;
-  const out=named.map(n=>entrant(n.toLowerCase(),n));for(let k=0;out.length<nCars;k++)out.push(entrant(String(k),null));eSig=sig;eCache=out;return out}
+  const out=named.map((n,i)=>entrant(n.toLowerCase(),n,i));for(let k=0;out.length<nCars;k++)out.push(entrant(String(k),null,k));eSig=sig;eCache=out;return out}
  const tuneOf=e=>{const T=typeof STATE!=='undefined'&&STATE.drag&&STATE.drag.tunes;return e.name&&T&&T[e.name]&&TUNES[T[e.name]]?T[e.name]:'stock'};
  // ---- one day of racing (run at 00:00 UTC; the strip replays it all day) ----
  // Heads-up racing: both cars get the green together and the first to the line wins (reaction time + elapsed time).
