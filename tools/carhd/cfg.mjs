@@ -27,6 +27,9 @@ export const CFG={
  sportsaloon:{src:U+'78812860-porsche_panamera_sport_turismo.glb',removeMat:'^Chassislicense11Mtl$',cellPaint:{mat:'Detatchdoorr60pivotcarpaint11Mtl',cell:[8,0,8,8]}},
  sport3:{src:U+'bmw_m3_g80_2025.glb',removeTree:'badge|logo',rename:{mat_237_41:'CarPaint'}},
  wrxsti:{src:U+'ca1ed103-2018_subaru_wrx_sti.glb',ref:'/home/claude/carhd_work/orig/mach1.glb',len:4.6,removeMat:'CalliperBadge|BadgeA_Material|ManufacturerPlateA',removeTree:'CalliperBadge|Badge_Geo|ManufacturerPlate',rename:{subSubaru_WRXSTITNR0_2018PaintTNR_Material1:'paint'}},
+ f150raptor:{src:U+'07d06fe4-2018_ford_f-150_raptor.glb',ref:'/home/claude/carhd_work/orig/mach1.glb',len:5.59,removeMat:'^(Car_Ford_F150Raptor_2017_Badge_D|M_LicensePlate_Max)$',rename:{'F-150_Paint':'paint'},
+  // after prep (moulded lettering): node cutbox.mjs fit fit Object_83 -0.53,0.53,0.95,1.066,2.6,2.8 && node fillquad.mjs fit fit Object_83 -0.54,0.54,0.953,1.064,2.69 (grille FORD bar -> plain bar); node cutcomp.mjs fit fit Object_59 -0.77,0.77,1.04,1.16,-2.72,-2.67 (tailgate FORD letters)
+  post:true},
  brz_zc6:{src:U+'a5272e4a-subaru_brz_zc6.glb',ref:'/home/claude/carhd_work/orig/rwd24.glb'},
 
  amgone:{src:U+'9fda3155-mercedes_amg_one.glb',removeMat:'^Decalchassis'},

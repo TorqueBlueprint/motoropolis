@@ -32,5 +32,6 @@
  "evo9":        {"hp": 286,  "kg": 1400, "drive": "AWD", "eng": "F", "gears": 5, "v1": 60,  "vtop": 250, "shift": 0.35, "cda": 0.72, "mu": 1.08, "launch": 0.55, "rpm": 7000, "asp": "T", "fuel": "P", "boost": 1.4, "spool": 0.45, "lag": 0.5},
  "huracan":     {"hp": 631,  "kg": 1422, "drive": "AWD", "eng": "M", "gears": 7, "v1": 80,  "vtop": 325, "shift": 0.08, "cda": 0.66, "mu": 1.18, "launch": 0.45, "rpm": 8500, "asp": "NA", "fuel": "P"},
  "mach1":       {"hp": 335,  "kg": 1630, "drive": "RWD", "eng": "F", "gears": 4, "v1": 90,  "vtop": 195, "shift": 0.45, "cda": 0.88, "mu": 0.85, "launch": 0.38, "rpm": 5600, "asp": "NA", "fuel": "P"},
- "wrxsti":      {"hp": 310,  "kg": 1505, "drive": "AWD", "eng": "F", "gears": 6, "v1": 58,  "vtop": 255, "shift": 0.35, "cda": 0.74, "mu": 1.08, "launch": 0.55, "rpm": 6700, "asp": "T", "fuel": "P", "boost": 1.2, "spool": 0.45, "lag": 0.5}
+ "wrxsti":      {"hp": 310,  "kg": 1505, "drive": "AWD", "eng": "F", "gears": 6, "v1": 58,  "vtop": 255, "shift": 0.35, "cda": 0.74, "mu": 1.08, "launch": 0.55, "rpm": 6700, "asp": "T", "fuel": "P", "boost": 1.2, "spool": 0.45, "lag": 0.5},
+ "f150raptor":  {"hp": 450,  "kg": 2500, "drive": "AWD", "eng": "F", "gears": 10, "v1": 52,  "vtop": 172, "shift": 0.20, "cda": 1.30, "mu": 0.95, "launch": 0.35, "rpm": 5000, "asp": "T", "fuel": "P", "boost": 1.4, "spool": 0.35, "lag": 0.4}
 }

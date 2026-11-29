@@ -398,5 +398,17 @@
   ],
   "sport": true,
   "glb": "wrxsti"
+ },
+ {
+  "n": "Ford F-150 Raptor",
+  "len": 41,
+  "wid": 17,
+  "price": 70000,
+  "v": [
+   90,
+   110
+  ],
+  "pickup": true,
+  "glb": "f150raptor"
  }
 ]

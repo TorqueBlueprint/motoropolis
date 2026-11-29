@@ -268,5 +268,11 @@
   "paint": [
    "paint"
   ]
+ },
+ "f150raptor": {
+  "file": "f150raptor.glb",
+  "paint": [
+   "paint"
+  ]
  }
 }
