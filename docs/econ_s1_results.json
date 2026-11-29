@@ -233,6 +233,28 @@
      "first_quartile_day": null
     }
    },
+   "hypercar (auction)": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
    "own a house": {
     "Daily": {
      "pct": 0.0,
@@ -488,6 +510,28 @@
      "first_quartile_day": null
     }
    },
+   "hypercar (auction)": {
+    "Daily": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Regular": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "Casual": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    },
+    "All": {
+     "pct": 0.0,
+     "median_day": null,
+     "first_quartile_day": null
+    }
+   },
    "own a house": {
     "Daily": {
      "pct": 0.0,
@@ -608,11 +652,11 @@
   "awd99": 22000,
   "urus": 24000,
   "huracan": 26000,
-  "svj": 55000,
-  "gt12": 80000,
-  "p1": 160000,
-  "venom": 210000,
-  "amgone": 270000,
-  "f40": 300000
+  "svj": 51500,
+  "gt12": 59000,
+  "p1": 76000,
+  "venom": 84000,
+  "amgone": 92000,
+  "f40": 95500
  }
 }

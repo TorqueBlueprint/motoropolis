@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Motoropolis Online - Season 1 economy simulator (proposal tool, touches no live data).
 
-Reads docs/economy_s1_draft.json, simulates N players who all start at $0 with one junior job and a salary
+Reads docs/economy_s1_draft.json, simulates N players who all start at 0 TC with one junior job and a salary
 claimable once per played day, and writes:
   docs/econ_s1_balance.png   balance percentiles over time (60-day mark + long run)
   docs/econ_s1_flows.png     money sources vs sinks per active player per day
@@ -29,7 +29,14 @@ def nice(v):
     return int(round(v / s) * s)
 
 
-CARS = {m['glb']: dict(m, game=nice(m['real_usd'] * K)) for m in CFG['cars']['models']}
+def game_price(real):
+    hc = CFG['scales'].get('hyper_compress')
+    if hc and real > hc['above_real']:
+        return nice(K * hc['above_real'] * (real / hc['above_real']) ** hc['exponent'])
+    return nice(real * K)
+
+
+CARS = {m['glb']: dict(m, game=game_price(m['real_usd'])) for m in CFG['cars']['models']}
 CLS_MULT = lambda real: 1 if real < 40000 else 1.25 if real < 100000 else 1.7 if real < 300000 else 2.6 if real < 1000000 else 4
 FUEL_MULT = {'entry': 1.0, 'mid': 1.15, 'upper': 1.5, 'super': 2.1, 'hyper': 2.6, 'classic': 1.3, 'used': 1.1, 'fleet': 1.0}
 UR = CFG['cars']['used_rules']
@@ -71,7 +78,7 @@ SINKS = ['income tax', 'food & drink', 'rent', 'car purchase (net of trade-in)',
 
 # goals in the order the doc talks about them
 GOALS = ['first used car', 'first rented flat', 'new mid-range car', '1-bed flat', 'upper car (M3 / Hellcat / M5)',
-         'senior', 'manager', 'CEO', 'supercar (911 / R8 / Urus / Huracán)', 'own a house']
+         'senior', 'manager', 'CEO', 'supercar (911 / R8 / Urus / Huracán)', 'hypercar (auction)', 'own a house']
 MID = ['rwd24', 'hothatch', 'offroad']
 UPPER = ['challenger', 'sport3', 'sportsaloon']
 SUPER = ['rearturbo', 'midv10', 'urus', 'huracan']
@@ -96,6 +103,7 @@ def simulate(n, days, seed, collect=True):
     buy = HS['buy']
     hist = dict(p10=[], p50=[], p90=[], p99=[], mean=[], active=[], src=[], sinks={k: [] for k in SINKS},
                 tiers=[[] for _ in TIERS], goals={g: {a['name']: [] for a in arch} for g in GOALS}, supply=[])
+    units = {m['glb']: m['units_s1'] for m in CARS.values() if m.get('units_s1')}
     nA = {a['name']: sum(1 for p in P if p['a'] == a['name']) for a in arch}
 
     for d in range(days):
@@ -193,6 +201,13 @@ def simulate(n, days, seed, collect=True):
                 elif 'supercar (911 / R8 / Urus / Huracán)' not in G:
                     if net_day >= 300 and p['rent'] != '2-bed flat + garage' and p['bal'] > 3000: rent('2-bed flat + garage')
                     if buy_car(p['sup']): G['supercar (911 / R8 / Urus / Huracán)'] = d
+                elif 'hypercar (auction)' not in G and any(units.values()):
+                    # cheapest hypercar still available; auction hammer = reserve (game price) + 8% fee
+                    glb = min((g_ for g_, u in units.items() if u > 0), key=lambda g_: CARS[g_]['game'])
+                    fee = CARS[glb]['game'] * TAX['auction_fee_pct']
+                    if p['bal'] >= CARS[glb]['game'] + fee + reg_fee(CARS[glb]['game']) - car_value(p['car']) + buf:
+                        pay(p, fee, 'registration')
+                        if buy_car(glb): units[glb] -= 1; G['hypercar (auction)'] = d
                 elif 'own a house' not in G:
                     h = 'House + 2-car garage'
                     if p['bal'] >= buy[h][1] * 1.02 + buf:
@@ -257,8 +272,8 @@ def plots(h60, h_long, D60, DL, outdir):
         a.plot(x, h['p50'], color=cA, lw=2, label='median')
         a.plot(x, h['mean'], color=cB, lw=1.6, ls='--', label='mean')
         a.plot(x, h['p90'], color=cA, lw=.8, alpha=.6)
-        a.set_title(ttl, color=ink, loc='left', fontweight='bold'); a.set_xlabel('day'); a.set_ylabel('wallet balance ($)')
-        a.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'${v:,.0f}'))
+        a.set_title(ttl, color=ink, loc='left', fontweight='bold'); a.set_xlabel('day'); a.set_ylabel('wallet balance (TC)')
+        a.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{v:,.0f} TC'))
     ax[0].legend(frameon=False, loc='upper left')
     fig.suptitle('Wallet balance - all players (cash only, cars/houses not counted)', x=.01, ha='left', color=ink)
     fig.tight_layout(); fig.savefig(os.path.join(outdir, 'econ_s1_balance.png'), dpi=110); plt.close(fig)
@@ -271,13 +286,13 @@ def plots(h60, h_long, D60, DL, outdir):
     ax.stackplot(x, *[sm(h_long['sinks'][k]) for k in keys], labels=keys, colors=pal[:len(keys)], alpha=.85)
     ax.plot(x, sm(h_long['src']), color=ink, lw=2.2, label='SOURCE: gross salary')
     ax.axvline(D60, color='#9aa3ae', ls=':', lw=1)
-    ax.set_xlabel('day (7-day average)'); ax.set_ylabel('$ per active player per day')
+    ax.set_xlabel('day (7-day average)'); ax.set_ylabel('TC per active player per day')
     ax.set_title('Money sources vs sinks (stacked) - the gap between the line and the stack is net saving', loc='left', color=ink, fontweight='bold')
     ax.legend(frameon=False, fontsize=8, loc='upper left', bbox_to_anchor=(1.01, 1))
     fig.tight_layout(); fig.savefig(os.path.join(outdir, 'econ_s1_flows.png'), dpi=110); plt.close(fig)
     # 3. goals (all players, long run)
     fig, ax = plt.subplots(1, 3, figsize=(13, 4.2), sharey=True)
-    gpal = dict(zip(GOALS, ['#2f6fd9', '#3fa7b5', '#2e9a5f', '#9fbf3b', '#e8742a', '#b0b8c2', '#7a8088', '#1d2633', '#c9483b', '#8a56c9']))
+    gpal = dict(zip(GOALS, ['#2f6fd9', '#3fa7b5', '#2e9a5f', '#9fbf3b', '#e8742a', '#b0b8c2', '#7a8088', '#1d2633', '#c9483b', '#d4a017', '#8a56c9']))
     for a, arch in zip(ax, [x['name'] for x in CFG['sim']['archetypes']]):
         for gname in GOALS:
             if gname in ('senior', 'manager', 'CEO'): continue
@@ -302,7 +317,7 @@ def car_table():
     for m in sorted(CARS.values(), key=lambda m: m['game']):
         if m['sale'] == 'none': continue
         fair = int(m['game'] * UR['condition']['Fair'])
-        rows.append(f"| {m['n']} | ${m['real_usd']:,} | **${m['game']:,}** | {m['sale']}{' (' + str(m['units_s1']) + ' units)' if m.get('units_s1') else ''} | ${fair:,} | {m['game'] / 100:,.0f} |")
+        rows.append(f"| {m['n']} | ${m['real_usd']:,} | **{m['game']:,} TC** | {m['sale']}{' (' + str(m['units_s1']) + ' units)' if m.get('units_s1') else ''} | {fair:,} TC | {m['game'] / 100:,.0f} |")
     return '\n'.join(rows)
 
 
@@ -311,7 +326,7 @@ def rebuild_cars():
     K = CFG['scales']['K_ASSET']
     TAX, SV, HS, UR = CFG['tax'], CFG['services'], CFG['housing'], CFG['cars']['used_rules']
     TIERS, FAMS = CFG['careers']['tiers'], CFG['careers']['families']
-    CARS = {m['glb']: dict(m, game=nice(m['real_usd'] * K)) for m in CFG['cars']['models']}
+    CARS = {m['glb']: dict(m, game=game_price(m['real_usd'])) for m in CFG['cars']['models']}
 
 
 def sensitivity(n, days):
@@ -322,7 +337,7 @@ def sensitivity(n, days):
             ('Car/house prices +20% (K_ASSET 0.12)', lambda c: c['scales'].__setitem__('K_ASSET', 0.12)),
             ('Car/house prices -20% (K_ASSET 0.08)', lambda c: c['scales'].__setitem__('K_ASSET', 0.08)),
             ('All salaries +20%', lambda c: [f.__setitem__('junior', f['junior'] * 1.2) for f in c['careers']['families']]),
-            ('Food +50% ($24/day)', lambda c: c['needs'].__setitem__('daily_basket_sim', 24)),
+            ('Food +50% (24 TC/day)', lambda c: c['needs'].__setitem__('daily_basket_sim', 24)),
             ('No income tax', lambda c: c['tax'].__setitem__('income_brackets', [[1e9, 0.0]]))]
     rows = ['| Scenario | Daily: 1st car | Daily: flat | Daily: new mid car | Regular: new mid car | Supercar by day %d | Sink ratio | Mean balance day %d |' % (days, days),
             '|---|---:|---:|---:|---:|---:|---:|---:|']
@@ -334,7 +349,7 @@ def sensitivity(n, days):
         tot_sk = sum(h['sinks'][k][i] * h['active'][i] for k in SINKS for i in range(days))
         md = lambda g, a: (f"day {gs[g][a]['median_day']}" if gs[g][a]['median_day'] else f"{gs[g][a]['pct']}% reach")
         rows.append(f"| {name} | {md('first used car', 'Daily')} | {md('first rented flat', 'Daily')} | {md('new mid-range car', 'Daily')} | {md('new mid-range car', 'Regular')} | "
-                    f"{gs['supercar (911 / R8 / Urus / Huracán)']['All']['pct']}% | {tot_sk / tot_src:.2f} | ${h['mean'][-1]:,.0f} |")
+                    f"{gs['supercar (911 / R8 / Urus / Huracán)']['All']['pct']}% | {tot_sk / tot_src:.2f} | {h['mean'][-1]:,.0f} TC |")
     CFG.clear(); CFG.update(base); rebuild_cars()
     return '\n'.join(rows)
 

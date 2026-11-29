@@ -1,10 +1,12 @@
 {
-  "_doc": "Motoropolis Online - Season 1 economy DRAFT (proposal, not live). Read by tools/econ_sim.py. Money is whole game dollars ($). Nothing here is applied to the database or the city data until approved (see docs/ECONOMY_S1.md).",
-  "version": "s1-draft-1",
+  "_doc": "Motoropolis Online - Season 1 economy DRAFT (proposal, not live). Read by tools/econ_sim.py. Money is whole TorqueCoins (TC). Nothing here is applied to the database or the city data until approved (see docs/ECONOMY_S1.md).",
+  "version": "s1-draft-2",
+  "currency": {"code": "TC", "name": "TorqueCoins", "format": "1,250 TC (amount, then TC; real-world references stay in USD $)"},
   "scales": {
     "_doc": "Two-scale rule. Assets (cars, houses) = real-world reference price x K_ASSET. Daily life (food, fuel, services, rent, clothes) = real price x K_LIFE. Salaries sit near K_LIFE x real wages, so assets are ~4x cheaper relative to pay than in real life (progression compression).",
     "K_ASSET": 0.10,
-    "K_LIFE": 0.5
+    "K_LIFE": 0.5,
+    "hyper_compress": {"_doc": "APPROVED compressed option: above_real, game = K_ASSET x above_real x (real/above_real)^exponent (F40 3M -> ~95k TC)", "above_real": 500000, "exponent": 0.36}
   },
   "careers": {
     "_doc": "daily_salary = family junior base x tier multiplier (rounded to 5). Promotion needs days worked (salary claims), XP and a free seat (seat share of the family's players). Inactivity: 7 days with no claim = job lost (back to junior applications).",
@@ -105,7 +107,7 @@
     }
   },
   "services": {
-    "_doc": "Real-world style quotes x K_LIFE. Repair labour $30/h (real ~$120/h ... x0.5 of the offline TC $60/h). Parts = offline SVC parts (TC ~ real USD) x 0.5 x price class (1 / 1.25 / 1.7 / 2.6 / 4 by real price <40k / <100k / <300k / <1M / more).",
+    "_doc": "Real-world style quotes x K_LIFE. Repair labour 30 TC/h (real ~$120/h; = 0.5 x the offline shop 60 TC/h). Parts = offline SVC parts (TC ~ real USD) x 0.5 x price class (1 / 1.25 / 1.7 / 2.6 / 4 by real price <40k / <100k / <300k / <1M / more).",
     "fuel_per_l": 0.50, "diesel_per_l": 0.55, "premium_per_l": 0.60,
     "fuel_per_gal": 1.89, "diesel_per_gal": 2.08, "premium_per_gal": 2.27,
     "labour_per_h": 30, "tyre_labour_per_h": 26,
@@ -117,7 +119,7 @@
     "sim_daily": {"fuel_l_per_play_day": 7, "fault_prob_per_play_day": 0.035, "fault_mean_cost_cls1": 150, "wash_prob": 0.25}
   },
   "needs": {
-    "_doc": "Phase 3. A played day needs ~2,400 kcal + 2 L / 0.5 gal of drinks. A fair daily basket is ~$15-18. Skipped days cost nothing (needs freeze while offline).",
+    "_doc": "Phase 3. A played day needs ~2,400 kcal + 2 L / 0.5 gal of drinks. A fair daily basket is ~15-18 TC. Skipped days cost nothing (needs freeze while offline).",
     "items": [
       ["Water 0.5 L / 17 oz", 0.5], ["Coffee", 1], ["Soft drink can", 1], ["Energy drink", 2], ["Fresh juice", 2.5],
       ["Sandwich", 3], ["Hot dog", 2.5], ["Slice of pizza", 2], ["Burger + fries", 6], ["Salad bowl", 5],
