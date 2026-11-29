@@ -52,7 +52,7 @@
   function initials(s) { return (String(s || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || '?').toUpperCase(); }
 
   // ---------------------------------------------------------------- state
-  var S = {ready: false, user: null, profile: null, balance: 0, job: null, ledger: [], claimedToday: false, jobs: [], busy: false};
+  var S = {ready: false, user: null, profile: null, balance: 0, job: null, ledger: [], claimedToday: false, jobs: [], busy: false, token: null};
   var sb = null;
 
   function mockState(mode) {
@@ -163,8 +163,15 @@
       var name = S.profile && (S.profile.yt_title || S.profile.display_name) || 'My account';
       b.append(avatar('', S.profile && S.profile.avatar_url, name), el('b', null, money(S.balance)));
       b.addEventListener('click', function () { panel.hidden ? openPanel() : closePanel(); });
-      top.append(b);
-    } else top.append(signInButton('top'));
+      top.append(playButton('top'), b);
+    } else { if (MOCK) top.append(playButton('top')); top.append(signInButton('top')); }
+  }
+  // on-foot play mode (walk.js): signed-in players, and everyone in demo mode (?mock=1)
+  function playButton(where) {
+    var b = el('button', 'on-btn on-play' + (where === 'top' ? ' on-play-top' : ''), where === 'top' ? 'Enter the city' : 'Enter the city on foot');
+    b.type = 'button';
+    b.addEventListener('click', function () { closePanel(); if (window.MTPWalk) window.MTPWalk.start(); });
+    return b;
   }
   function jobByCode(c) { for (var i = 0; i < S.jobs.length; i++) if (S.jobs[i].code === c) return S.jobs[i]; return null; }
   function jobLabel(code) { var j = jobByCode(code); return j ? j.title : String(code || '').split('.').pop(); }
@@ -225,6 +232,7 @@
     else { pay.textContent = "Collect today's salary" + (cur ? ' · ' + money(cur.daily_salary) : ''); }
     if (S.busy) pay.disabled = true;
     pay.addEventListener('click', claim); body.append(pay);
+    body.append(playButton('panel'));
 
     var js = el('div', 'on-sec');
     js.append(el('h3', null, S.job ? 'Junior jobs' : 'Unemployed — find a job'));
@@ -307,7 +315,8 @@
       return sb.auth.signInWithIdToken({provider: 'google', token: resp.credential, nonce: raw});
     }).then(function (res) {
       if (res.error) throw res.error;
-      S.user = res.data && res.data.user || null; S.ready = false; render(); return refresh();
+      S.user = res.data && res.data.user || null; S.token = res.data && res.data.session ? res.data.session.access_token : S.token;
+      S.ready = false; render(); return refresh();
     }).then(function (ok) {
       if (ok && S.user) say(S.profile && S.profile.yt_title ? 'Welcome back, ' + S.profile.yt_title + '!' : 'Signed in. Step 2: link your YouTube channel to show your name in the city.', 'ok');
     }).catch(function (e) {
@@ -393,8 +402,19 @@
   function signOut() {
     if (MOCK) { mockState('signedout'); render(); say('Demo: signed out.', ''); return; }
     try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ }
-    sb.auth.signOut().finally(function () { S.user = null; S.profile = null; S.balance = 0; S.job = null; S.ledger = []; render(); say('Signed out.', ''); });
+    if (window.MTPWalk && window.MTPWalk.active()) window.MTPWalk.stop();
+    sb.auth.signOut().finally(function () { S.token = null; S.user = null; S.profile = null; S.balance = 0; S.job = null; S.ledger = []; render(); say('Signed out.', ''); });
   }
+
+  // read-only view for walk.js (the HUD and the position saves); the token is the player's own session JWT
+  window.MTPOnline = {
+    key: SB_KEY,
+    get: function () {
+      return {mock: MOCK, user: !!S.user, token: S.token, balance: S.balance, balanceText: money(S.balance),
+        job: S.job ? jobLabel(S.job.job_code) : null};
+    },
+    openPanel: function () { if (panel) { openPanel(); if (!S.user) say(MOCK ? 'Demo: sign in first (or use Enter the city at the top).' : 'Sign in with Google to enter the city.', ''); } }
+  };
 
   // ---------------------------------------------------------------- boot
   function boot() {
@@ -409,13 +429,13 @@
     loadLib().then(function () {
       var booted = false;
       sb.auth.onAuthStateChange(function (ev, session) {
-        var was = S.user && S.user.id; S.user = session ? session.user : null;
+        var was = S.user && S.user.id; S.user = session ? session.user : null; S.token = session ? session.access_token : null;
         if (booted && (S.user && S.user.id) !== was) setTimeout(refresh, 0);
       });
       return sb.auth.getSession().then(function (r) { booted = true; return r; });
     }).then(function (r) {
       var session = r && r.data && r.data.session;
-      S.user = session ? session.user : null;
+      S.user = session ? session.user : null; S.token = session ? session.access_token : null;
       return refresh();
     }).catch(function (e) { S.ready = true; render(); say('Could not reach the Motoropolis servers. ' + errText(e), 'err'); });
   }

@@ -52,10 +52,29 @@ s = sub(s, "const more=n=>{const l=Math.max(0,n-(subs||0));return `${l.toLocaleS
 s = sub(s, "news(`Coming soon: the ${nm.label} opens at ${nm.n.toLocaleString('en-US')} subscribers`,'city',",
         "news(`Coming soon: the ${nm.label}`,'city',")
 s = sub(s, '<style id="css">', '<style id="online-css">' + rd("online.css") + '</style><style id="css">')
+# on-foot play mode (src/online/walk.js): three hooks into the city script, made on this page only (the shared
+# src/js code is untouched, so every other page builds byte-identical):
+#  1. window.__ONR3 = the 3D view object once it exists
+#  2. placeCam() hands the camera to walk.js while first person is on (window.__ONFP.on)
+#  3. R3.__on: what walk.js needs from inside make3D (three, CITY, the interior in use, door tests like clickAt's)
+s = sub(s, "R3=make3D(T,X);", "R3=make3D(T,X);window.__ONR3=R3;")
+s = sub(s, "function placeCam(){", "function placeCam(){if(window.__ONFP&&window.__ONFP.on&&window.__ONFP.place(camera,mode,cam))return;")
+# (and no floating city labels / "click to step inside" pills over the first-person view; walk.js has its own prompt)
+s = sub(s, "clearRect(0,0,HUDW,HUDH);drawLabels();if(XMAS)XMS.labels();", "clearRect(0,0,HUDW,HUDH);if(!(window.__ONFP&&window.__ONFP.on)){drawLabels();if(XMAS)XMS.labels()}")
+s = sub(s, "return{scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,",
+        "return{__on:{T,CITY,WORLD,cur:()=>cur,open:k=>!!MS[k]&&isOpen(k),has:k=>!!INTS[k],"
+        "doorAt:(px,py,m)=>{if(XMAS&&typeof XMS!=='undefined'&&XMS.santaRect){const sr=XMS.santaRect;if(px>=sr[0]-m&&px<=sr[1]+m&&py>=sr[2]-m&&py<=sr[3]+m)return'santa'}"
+        "if(inKiosk(px,py,4+m))return'news';if(inLotB(B.oficina,px,py,m))return'oficina';if(isOpen('lavagem')&&inLotB(B.lavagem,px,py,m))return'lavagem';"
+        "if(isOpen('reboques')&&inLotB(B.reboques,px,py,m))return'reboques';const bb=buildings.find(b=>inLotB(b,px,py,m));return bb&&INTS[bb.type]?bb.type:null},"
+        "rayDoor:r=>{if(WORLD&&W3.hallHit&&INTS.mayor&&W3.hallHit(r))return'mayor';if(WORLD&&W3.hospHit&&W3.hospHit(r))return'hosp';"
+        "if(WORLD&&FIRE.hit&&isOpen('w_fire')&&FIRE.hit(r))return'fire';if(WORLD&&W3.homeHit&&INTS.home&&isOpen('w_res')&&W3.homeHit(r))return'home';return null}},"
+        "scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,")
 js = rd("online.js")
 assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end
-s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script></body></html>"
+walk = rd("walk.js")
+assert "</script" not in walk.lower()
+s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + walk + "</script></body></html>"
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))

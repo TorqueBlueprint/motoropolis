@@ -43,7 +43,7 @@
   const ready=(lazy,m)=>lazy==='glb'?glbReady(m):lazy==='hd'?!!(m&&HDS[m.glb]):false;
   // o.whole: no body / wheel split (the dealership's turntables): the HD car as it is (its own geometry and materials, shared)
   function build(j,o){const spec={kind:'car',len:j.m.len,wid:j.m.wid,color:j.color,m:j.m};const root=carMesh(spec);if(!glbReady(j.m))return{g:root,wh:null,hub:null,lazy:X&&X.cars&&j.m.glb?'glb':false};
-   const hs=hdSrc(j.m.glb);
+   const hs=o&&o.nohd?null:hdSrc(j.m.glb);   // o.nohd: keep the light model (dealership cars off the turntable)
    if(hs&&root.userData.body){carBodySwap(root,hs);if(!(o&&o.whole))try{const r=split(root,j.m.glb+':'+j.m.len);if(r)return r}catch(e){console.warn('lift car HD',e)}return{g:root,wh:null,hub:null,lazy:false,hd:true}}
    const lz=hs===undefined?'hd':false;
    try{const r=split(root);if(r){r.lazy=lz;return r}}catch(e){console.warn('lift car',e)}return{g:root,wh:null,hub:null,lazy:lz}}

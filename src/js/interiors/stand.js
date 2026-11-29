@@ -36,7 +36,7 @@
  // model as it is (OFC.build whole: its own shared geometry / materials, no split), swapped again when HD lands ----------
  function dsCar(H,key,m,col){if(H.key===key&&!(H.lazy&&OFC.ready(H.lazy,m)))return false;H.key=key;
   if(H.cur){H.g.remove(H.cur);H.cur.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==BOX&&(o.material===OFM.body||o.material===OFM.glass||o.material===OFM.vc))o.geometry.dispose()})}
-  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col},{whole:1});let root=c.g;
+  H.cur=null;H.lazy=false;if(!m)return true;const c=OFC.build({m,color:col},{whole:1,nohd:H!==DS.disp[0]});   // HD only on the turntable car (performance)let root=c.g;
   if(c.wh){const body=root.children.find(o=>o.material===OFM.body),wm=c.wh.children[0];if(body&&wm){const a=body.geometry,b=wm.geometry,mg=new T.BufferGeometry();
     for(const k of['position','normal','color']){const A=a.attributes[k].array,Bv=b.attributes[k].array,o=new Float32Array(A.length+Bv.length);o.set(A);o.set(Bv,A.length);mg.setAttribute(k,new T.BufferAttribute(o,3))}
     mg.computeBoundingSphere();a.dispose();b.dispose();body.geometry=mg}if(c.hub){root.remove(c.hub);c.hub.geometry.dispose()}}

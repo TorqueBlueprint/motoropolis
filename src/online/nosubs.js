@@ -11,6 +11,7 @@
     o = o.replace(/\s*·\s*[\d,]+ SUBS\b/g, '');
     o = o.replace(/^(.*?)\s*OPENS AT [\d,]+ SUBS$/, function (m, a) { return a ? a + ' · COMING SOON' : 'COMING SOON'; });
     o = o.replace(/^[\d,]+ (?:more )?subscribers? to (?:go|open)$/i, '');
+    o = o.replace(/^Unlocked at [\d,]+ subscribers?\.\s*/i, '');   // the 'new building in town' banner: 'Thank you!'
     return o;
   }
   [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].forEach(function (C) {
