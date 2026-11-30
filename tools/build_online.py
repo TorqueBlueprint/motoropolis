@@ -3,7 +3,8 @@
 a wallet, junior jobs and a daily salary (Supabase). Made from the root index.html like the other pages; the
 account code lives in src/online/ (online.css, online.html, online.js) and is added as a second <script>.
 No subscriber totals are shown on this page. ?mock=1 shows the account panel with fake local data."""
-import os, json
+import json
+import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC = os.path.join(ROOT, "src", "online")
 
@@ -58,6 +59,8 @@ s = sub(s, '<style id="css">', '<style id="online-css">' + rd("online.css") + rd
 #  2. placeCam() hands the camera to walk.js while first person is on (window.__ONFP.on)
 #  3. R3.__on: what walk.js needs from inside make3D (three, CITY, the interior in use, door tests like clickAt's)
 s = sub(s, "R3=make3D(T,X);", "R3=make3D(T,X);window.__ONR3=R3;")
+# items.js (car numbers for the drag strip): the drag physics and the model list, read-only, on this page only
+s = sub(s, "forced:()=>force,h32,rng}})();", "forced:()=>force,h32,rng}})();window.__ONCAR={DRAG,MODELS};")
 s = sub(s, "function placeCam(){", "function placeCam(){if(window.__ONFP&&window.__ONFP.on&&window.__ONFP.place(camera,mode,cam))return;")
 # (and no floating city labels / "click to step inside" pills over the first-person view; walk.js has its own prompt)
 s = sub(s, "clearRect(0,0,HUDW,HUDH);drawLabels();if(XMAS)XMS.labels();", "clearRect(0,0,HUDW,HUDH);if(!(window.__ONFP&&window.__ONFP.on)){drawLabels();if(XMAS)XMS.labels()}")
@@ -87,7 +90,22 @@ assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end
 walk = rd("walk.js")
 assert "</script" not in walk.lower()
-s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + econ + "</script><script>" + walk + "</script></body></html>"
+# items, inventory, shops, car parts (src/online/items.js, with the catalogue src/data/online/items.json inlined) and the
+# Food / Drink bars (src/online/needs.js): docs/ONLINE_ITEMS.md phase 1
+items_json = json.dumps(json.load(open(os.path.join(ROOT, "src", "data", "online", "items.json"), encoding="utf-8")),
+                        separators=(",", ":"), ensure_ascii=False)
+items = rd("items.js")
+assert items.count("/*@@ITEMS@@*/null") == 1
+items = items.replace("/*@@ITEMS@@*/null", items_json)
+rims_json = json.dumps(json.load(open(os.path.join(ROOT, "src", "data", "online", "rims.json"), encoding="utf-8")),
+                       separators=(",", ":"))
+assert items.count("/*@@RIMS@@*/null") == 1
+items = items.replace("/*@@RIMS@@*/null", rims_json)
+needs = rd("needs.js")
+for t in (items, needs):
+    assert "</script" not in t.lower()
+s = (s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + econ + "</script><script>" + walk + "</script><script>" + items
+     + "</script><script>" + needs + "</script></body></html>")
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))

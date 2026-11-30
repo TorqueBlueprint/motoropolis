@@ -233,7 +233,7 @@
     if (joy.id != null) { f += -joy.y; s += joy.x; }
     var m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
     var run = keys.ShiftLeft || keys.ShiftRight || runT || (joy.id != null && Math.hypot(joy.x, joy.y) > .95);
-    var sp = (run ? RUN : WALK) * (inside ? REAL.inWalk : 1);
+    var sp = (run ? RUN : WALK) * (inside ? REAL.inWalk : 1) * speedMul();
     var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     var dx = (fx * f + rx * s) * sp * dt, dz = (fz * f + rz * s) * sp * dt;
     // sub-steps so a fast run cannot skip through a thin wall
@@ -253,7 +253,7 @@
   function tick(ts) {
     raf = requestAnimationFrame(tick);
     var dt = Math.min(.05, Math.max(0, (ts - (last || ts)) / 1000)); last = ts;
-    if (!FP.on || FP.paused) return;
+    if (!FP.on || FP.paused || FP.held) return;
     var mode = R3.mode();
     if ((mode === 'in') !== !!inside) return;  // fading
     step(dt);
@@ -409,7 +409,7 @@
     if (!FP.on) return;
     save(true);
     if (inside) leave(true);
-    FP.on = false; FP.paused = false;
+    FP.on = false; FP.paused = false; FP.held = false;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ignore */ }
     document.documentElement.classList.remove('onfp');
     showUI(false);
@@ -471,10 +471,10 @@
     document.addEventListener('pointerlockchange', function () {
       if (!FP.on) return;
       if (document.pointerLockElement === L) { FP.paused = false; ui.pause.hidden = true; }
-      else if (!coarse) { FP.paused = true; keys = {}; ui.pauseT.textContent = 'Paused'; ui.resume.textContent = 'Resume'; ui.pause.hidden = false; save(true); }
+      else if (!coarse && !FP.held) { FP.paused = true; keys = {}; ui.pauseT.textContent = 'Paused'; ui.resume.textContent = 'Resume'; ui.pause.hidden = false; save(true); }
     });
     window.addEventListener('keydown', function (e) {
-      if (!FP.on) return;
+      if (!FP.on || FP.held) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (FP.paused) stop(); else pauseNow(); return; }
       if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!FP.paused) useDoor(); return; }
@@ -486,13 +486,22 @@
     document.addEventListener('visibilitychange', function () { if (FP.on && document.visibilityState === 'hidden') save(true); });
     raf = requestAnimationFrame(tick);
   }
+  /* a menu (inventory, shop) is open over the walk: stop moving and free the mouse; on close, take the mouse back */
+  function hold(on) {
+    if (!FP.on) return;
+    FP.held = !!on; keys = {}; joy.id = null; look.id = null;
+    if (on) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ignore */ } }
+    else if (!coarse && !FP.paused) resume();
+  }
+  /* Food or Drink below 25: 20% slower (needs.js) */
+  function speedMul() { try { return window.MTPNeeds ? window.MTPNeeds.walkMul() : 1; } catch (e) { return 1; } }
   function pauseNow() { FP.paused = true; keys = {}; ui.pauseT.textContent = 'Paused'; ui.resume.textContent = 'Resume'; ui.pause.hidden = false; save(true); }
   function resume() {
     ui.pause.hidden = true; FP.paused = false;
     if (!coarse) { try { var r = ui.layer.requestPointerLock(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* ignore */ } }
   }
   function onDown(e) {
-    if (!FP.on) return;
+    if (!FP.on || FP.held) return;
     if (!coarse && e.pointerType === 'mouse') { if (document.pointerLockElement !== ui.layer) resume(); return; }
     var r = ui.layer.getBoundingClientRect();
     if (joy.id == null && e.clientX < r.width * .45 && e.clientY > r.height * .45) {
@@ -605,6 +614,18 @@
 
   // ------------------------------------------------------------------ boot
   window.MTPWalk = {start: start, stop: stop, active: function () { return FP.on; },
+    /* for items.js / needs.js: where the player is (interior type or null), a pause without the pause card while a menu
+       is open (hold), the toast, and whether input is paused */
+    where: function () { return FP.on ? inside : null; }, hold: hold, toast: function (t) { if (ui.toast) toast(t); },
+    paused: function () { return !!(FP.paused || FP.held); },
+    /* the server checks the saved place for shop / home actions: save the current place as soon as the server's 5 s
+       rate limit allows; resolves with true once sent */
+    syncPlace: function () {
+      return new Promise(function (res) {
+        var wait = Math.max(0, 5300 - (Date.now() - lastSaveAt));
+        setTimeout(function () { if (!FP.on) { res(false); return; } lastSaved = ''; save(true); setTimeout(function () { res(true); }, 700); }, wait);
+      });
+    },
     // test hooks (?mock=1 on localhost): teleport, enter, state
     _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
       enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, scale: function () { return {k: +SC.k.toFixed(3), src: SC.src, auto: SC.auto == null ? null : +SC.auto.toFixed(3), ppl: SC.ppl, eye: +EYE.toFixed(2)}; }, setScale: setScale, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
