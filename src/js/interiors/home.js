@@ -283,20 +283,21 @@
     // the resident's car (the city's own car models, same as the traffic), picked for the resident; faces the roller door
     const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:P.car,m:cm||{}},{hd:1});car.scale.setScalar(2);car.position.set(15.5,0,-1.1);car.rotation.y=H2;car.userData.share=1;R.add(car);HM.car=car;HM.cm=cm;
     // the resident (civilian clothes at home) and a walk round the house
-    HM.p=mkP(HM.S,null,(hh>>>8)%40,'civ');HM.p.userData.share=1;HM.wt=0;putP(HM.p,{x:-16.3,z:-2.5,ang:-H2},false);
+    HM.p=mkP(HM.S,null,(hh>>>8)%40,'civ');HM.p.userData.share=1;HM.p.userData.animRole='home';HM.wt=0;putP(HM.p,{x:-16.3,z:-2.5,ang:-H2},false);
     const S1=[-16.3,-2.5],K2=[-20,-7.6],S3=[1.3,-7.3],S4=[11.2,-8],S5=[20.6,-1.2],DL=[3,-5],DR=[7.2,-5];
-    HM.legs=[{p:[S1,[-16.3,-6.9],K2],w:6,a:Math.PI},{p:[K2,[-10,-6.4],S3],w:7,a:-2.4},{p:[S3,DL,DR,S4],w:6,a:Math.PI},{p:[S4,[13,-4.4],[20.6,-4.4],S5],w:8,a:-H2},
+    const CH=[-.6,-7.5];// the desk chair (seat top 1.3): the resident sits there for a while (sit_idle, people/people_anim.js)
+    HM.legs=[{p:[S1,[-16.3,-6.9],K2],w:6,a:Math.PI},{p:[K2,[-10,-6.4],CH],w:9,a:Math.PI,sit:1.3},{p:[CH,S3,DL,DR,S4],w:6,a:Math.PI},{p:[S4,[13,-4.4],[20.6,-4.4],S5],w:8,a:-H2},
      {p:[S5,[20.6,3.2],[9,3.4],DR,DL,[-9,3.2],[-16.3,3.2],S1],w:9,a:-H2}];
     for(const L of HM.legs){let d=0;for(let i=1;i<L.p.length;i++)d+=Math.hypot(L.p[i][0]-L.p[i-1][0],L.p[i][1]-L.p[i-1][1]);L.t=d/3.2}HM.cyc=HM.legs.reduce((s,L)=>s+L.t+L.w,0);
     HM.built=true}
    // the wave: the right upper arm raised sideways (about the model's forward axis), the forearm swinging
    const WQ2=new T.Quaternion(),WQ3=new T.Quaternion(),WV=new T.Vector3();
-   function homeWave(m,k,t){const r=m.userData.rig;if(!r||!r.UpperArmR||!r.LowerArmR)return;const ua=r.UpperArmR,la=r.LowerArmR;
+   function homeWave(m,k,t){if(pAct(m,k>.05?'wave':null)||m.userData.pa&&m.userData.pa.ctl)return;const r=m.userData.rig;if(!r||!r.UpperArmR||!r.LowerArmR)return;const ua=r.UpperArmR,la=r.LowerArmR;
     if(!ua.az){for(const q of[ua,la]){q.b.quaternion.copy(q.q0)}m.updateMatrixWorld(true);m.getWorldQuaternion(WQ2).invert();for(const q of[ua,la]){q.b.getWorldQuaternion(WQ3);WQ3.premultiply(WQ2).invert();q.az=new T.Vector3(0,0,1).applyQuaternion(WQ3).normalize()}}
     ua.b.quaternion.copy(ua.q0).multiply(WQ2.setFromAxisAngle(ua.az,-2.5*k));la.b.quaternion.copy(la.q0).multiply(WQ3.setFromAxisAngle(la.az,(-.35+.45*Math.sin(t*9))*k))}
    function syncHome(dt){dt=dt||0;HM.clk+=dt;const m=HM.p;if(!m)return;const e=HM.clk-HM.t0,win=(u,a,b)=>u>a&&u<b?Math.min(1,(u-a)/.35,(b-u)/.35):0,greet=win(e,.05,3.9);HM.greet=greet;
     if(e>=0&&e<3.9){m.position.y=0;const ty=Math.atan2(camera.position.x-m.position.x,camera.position.z-m.position.z);let d=ty-m.rotation.y;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;m.rotation.y+=d*Math.min(1,dt*8);walkPose(m,0,false);homeWave(m,greet,HM.clk);return}
-    HM.wt+=dt;let u=HM.wt%HM.cyc;for(const L of HM.legs){if(u<L.t){putP(m,pathPos(L.p,u/L.t),true);return}u-=L.t;if(u<L.w){const end=L.p[L.p.length-1];putP(m,{x:end[0],z:end[1],ang:L.a},false);homeWave(m,0,0);return}u-=L.w}}
+    HM.wt+=dt;let u=HM.wt%HM.cyc;for(const L of HM.legs){if(u<L.t){pAct(m,null);putP(m,pathPos(L.p,u/L.t),true);return}u-=L.t;if(u<L.w){const end=L.p[L.p.length-1];putP(m,{x:end[0],z:end[1],ang:L.a},false);if(L.sit&&m.userData.pa&&m.userData.pa.ctl&&u>.4&&u<L.w-.6)pAct(m,'sit_idle',{seat:HM.S.localToWorld(WV.set(end[0],L.sit,end[1])).y});else homeWave(m,0,0);return}u-=L.w}}
    function labelsHome(){const m=HM.p,n=HM.n;if(m){const j=n?jobOf(n):null,sz=clamp(1000/cam.dist,13,22);
      if(n)tag(m.position.x,4.2,m.position.z,`★ ${hshort(n,22)} · ${(j&&j!=='Homeless'?j:'Resident').toUpperCase()}`,'rgba(46,139,87,.95)','#fff');
      if(HM.greet>.2){const p=toHud(m.position.x,4.2,m.position.z);if(p){hctx.globalAlpha=Math.min(1,HM.greet*1.5);pill('HI! WELCOME TO MY PLACE!',p.x,p.y-sz*2.4,sz,'#ffffff','#1f3a6e','#1f3a6e');hctx.globalAlpha=1}}}

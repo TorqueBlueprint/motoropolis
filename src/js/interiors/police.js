@@ -13,7 +13,7 @@
   PS.cv=document.createElement('canvas');PS.cv.width=1024;PS.cv.height=640;PS.tex=new T.CanvasTexture(PS.cv);PS.tex.colorSpace=T.SRGBColorSpace;
   R.B2(13.4,8.6,.3,mat.dark,12,.9,-10.6,false);const wb=new T.Mesh(new T.PlaneGeometry(12.8,8),new T.MeshBasicMaterial({map:PS.tex,toneMapped:false}));wb.position.set(12,5.2,-10.4);R.add(wb);PS.v='';
   // front desk
-  R.B2(7,1.6,2,M(0x1d4fb8),-6,0,8);R.B2(7.2,.15,2.2,M(0xe9e5dc),-6,1.6,8);PS.desk=mkP(PS.S,'#141a28',185,'Police Officer');putP(PS.desk,{x:-6,z:6.2,ang:0},false);
+  R.B2(7,1.6,2,M(0x1d4fb8),-6,0,8);R.B2(7.2,.15,2.2,M(0xe9e5dc),-6,1.6,8);PS.desk=mkP(PS.S,'#141a28',185,'Detective');putP(PS.desk,{x:-6,z:6.2,ang:0},false);
   PS.L=[mkP(PS.S,null,186,'civ'),mkP(PS.S,null,187,'civ')];PS.built=true;wantedBoard()}
  function wantedBoard(){const th=thieves(),cs=CASES.slice(0,3);const key=th.join('|')+'#'+cs.map(c=>c.no+c.verdict).join('|')+(crime?'!'+crime.thief:'');if(key===PS.v)return;PS.v=key;
   const x=PS.cv.getContext('2d'),W=1024,H=640;x.fillStyle='#f1e7c9';x.fillRect(0,0,W,H);x.fillStyle='#8a1a14';x.font="900 96px 'Barlow Condensed',sans-serif";x.textAlign='center';x.textBaseline='alphabetic';x.fillText('WANTED',W/2,110);

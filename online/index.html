@@ -4004,11 +4004,310 @@ function make3D(T,X){
       if(t){p[i]=Math.min(255,t[0]*k);p[i+1]=Math.min(255,t[1]*k);p[i+2]=Math.min(255,t[2]*k)}}
      x.putImageData(d,0,0);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.flipY=base.map.flipY;tx.magFilter=T.NearestFilter;const nm=base.clone();nm.map=tx;MANMAT[key]=nm}
    o.material=MANMAT[key]});
-  g.userData.legs=[new T.Object3D(),new T.Object3D()];if(rig.UpperLegL&&rig.UpperLegR){g.updateMatrixWorld(true);const wq=new T.Quaternion();for(const k in rig){rig[k].b.getWorldQuaternion(wq);rig[k].ax=new T.Vector3(1,0,0).applyQuaternion(wq.invert()).normalize()}g.userData.rig=rig}return g}
+  g.userData.legs=[new T.Object3D(),new T.Object3D()];if(rig.UpperLegL&&rig.UpperLegR){g.updateMatrixWorld(true);const wq=new T.Quaternion();for(const k in rig){rig[k].b.getWorldQuaternion(wq);rig[k].ax=new T.Vector3(1,0,0).applyQuaternion(wq.invert()).normalize()}g.userData.rig=rig}paReg(g,m,'man');return g}
  const WQ=X?new T.Quaternion():null;
- // job outfits made in Tripo (Mixamo rig): loaded on demand, arms lowered from the T-pose, walk with the same walkPose as everyone else
+function makeAnims(T, opts) {
+  opts = opts || {};
+  const URL0 = opts.url || 'assets/people/anims/mixamo_lib.glb';
+  const FPS = opts.fps || 30;
+  const canon = n => n.replace(/^mixamorig\d*:?/, '');
+  // other humanoid namings -> mixamo (e.g. assets/people/man.glb: "UpperArm.L_00", loaded as "UpperArmL_00")
+  const ALIAS = {Chest: 'Spine1', UpperChest: 'Spine2'};
+  for (const [s, S] of [['L', 'Left'], ['R', 'Right']]) {
+    Object.assign(ALIAS, {['Shoulder' + s]: S + 'Shoulder', ['UpperArm' + s]: S + 'Arm', ['LowerArm' + s]: S + 'ForeArm', ['Hand' + s]: S + 'Hand',
+      ['UpperLeg' + s]: S + 'UpLeg', ['LowerLeg' + s]: S + 'Leg', ['Foot' + s]: S + 'Foot', ['Toes' + s]: S + 'ToeBase'});
+    for (const [f, F] of [['Thumb', 'Thumb'], ['Index', 'Index'], ['Middle', 'Middle'], ['Ring', 'Ring'], ['Little', 'Pinky']])
+      ['', '01', '02'].forEach((k, i) => { ALIAS['Finger' + f + k + s] = S + 'Hand' + F + (i + 1); });
+  }
+  const canonT = (n, map) => { if (map && map[n]) return map[n]; if (/^mixamorig/.test(n)) return canon(n); const b = n.replace(/_\d+$/, '').replace(/\./g, ''); return ALIAS[b] || b; };
+  const LIB = {ready: false, src: null, clips: {}, meta: {}, names: []};
+  let loading = null;
+
+  // ---------- library ----------
+  function load(url) {
+    if (loading) return loading;
+    const ld = opts.loader; if (!ld) throw new Error('makeAnims: pass {loader} (GLTFLoader-like, loadAsync)');
+    loading = ld.loadAsync(url || URL0).then(g => {
+      const root = g.scene; root.updateMatrixWorld(true);
+      const bones = {}; root.traverse(o => { if (o !== root && o.name) bones[canon(o.name)] = o; });
+      const hips = bones.Hips; const base = hips.parent; const bi = new T.Matrix4().copy(base.matrixWorld).invert();
+      const src = {bones, order: [], parent: {}, Lq: {}, Lp: {}, Wq0: {}, Wp0: {}};
+      const wq = new T.Quaternion(), m = new T.Matrix4();
+      hips.traverse(o => { const n = canon(o.name); src.order.push(n); src.parent[n] = o === hips ? null : canon(o.parent.name);
+        src.Lq[n] = o.quaternion.clone(); src.Lp[n] = o.position.clone();
+        m.multiplyMatrices(bi, o.matrixWorld); src.Wp0[n] = new T.Vector3().setFromMatrixPosition(m); src.Wq0[n] = new T.Quaternion().setFromRotationMatrix(m); });
+      LIB.src = src; LIB.scene = root; LIB.raw = {};
+      const ex = (g.parser && g.parser.json && g.parser.json.animations) || [];
+      for (const c of g.animations) {
+        const e = (ex.find(a => a.name === c.name) || {}).extras || (g.userData && g.userData.clips && g.userData.clips[c.name]) || {};
+        const tr = {};
+        for (const t of c.tracks) { const [b, p] = t.name.split('.'); const n = canon(b); (tr[n] || (tr[n] = {}))[p] = t; }
+        LIB.raw[c.name] = c;
+        LIB.clips[c.name] = {name: c.name, dur: e.dur || c.duration, tracks: tr};
+        LIB.meta[c.name] = Object.assign({dur: c.duration, loop: false}, e);
+      }
+      LIB.names = Object.keys(LIB.clips).sort();
+      LIB.ready = true; return LIB;
+    });
+    return loading;
+  }
+
+  // ---------- target rig analysis ----------
+  const PRIMARY = {Spine2: 'Neck', LeftHand: 'LeftHandMiddle1', RightHand: 'RightHandMiddle1'};
+  function analyse(obj, map) {
+    const canon = n => canonT(n, map);
+    const src = LIB.src; const B = {};
+    let sk = null;
+    obj.traverse(o => { if (o.isBone) { const n = canon(o.name); if (!B[n]) B[n] = o; } if (o.isSkinnedMesh && !sk) sk = o.skeleton; });
+    const hips = B.Hips; if (!hips) return null;
+    // rest locals: from the skeleton's inverse bind matrices (the bind pose), current transform otherwise
+    const Lq = {}, Lp = {}, idx = new Map(); if (sk) sk.bones.forEach((b, i) => idx.set(b, i));
+    const W = b => new T.Matrix4().copy(sk.boneInverses[idx.get(b)]).invert();
+    const m = new T.Matrix4(), tq = new T.Quaternion(), tp = new T.Vector3(), ts = new T.Vector3();
+    const order = []; hips.traverse(o => { if (o.isBone) order.push(o); });
+    for (const b of order) {
+      const n = canon(b.name);
+      if (b !== hips && sk && idx.has(b) && idx.has(b.parent)) { m.copy(W(b.parent)).invert().multiply(W(b)); m.decompose(tp, tq, ts); Lq[n] = tq.clone(); Lp[n] = tp.clone(); }
+      else { Lq[n] = b.quaternion.clone(); Lp[n] = b.position.clone(); }
+    }
+    // rest world in the hips-parent frame
+    const Wq = {}, Wp = {};
+    for (const b of order) { const n = canon(b.name), p = b === hips ? null : canon(b.parent.name);
+      if (!p) { Wq[n] = Lq[n].clone(); Wp[n] = Lp[n].clone(); }
+      else { Wq[n] = Wq[p].clone().multiply(Lq[n]); Wp[n] = Lp[n].clone().applyQuaternion(Wq[p]).add(Wp[p]); } }
+    // body frame alignment C: source frame -> target frame (up = hips->head, side = left->right upleg)
+    const basis = (P, s) => { const up = (P.Head || P.Neck || P.Spine2).clone().sub(P.Hips).normalize();
+      const side = P.RightUpLeg.clone().sub(P.LeftUpLeg); side.addScaledVector(up, -side.dot(up)).normalize();
+      const fw = new T.Vector3().crossVectors(side, up).normalize(); return new T.Matrix4().makeBasis(side, up, fw); };
+    const Ms = basis(src.Wp0), Mt = basis(Wp);
+    const C = new T.Quaternion().setFromRotationMatrix(Mt.clone().multiply(Ms.clone().transpose()));
+    const Ci = C.clone().invert();
+    const upT = new T.Vector3(0, 1, 0).applyMatrix4(new T.Matrix4().extractRotation(Mt));
+    // leg-length scale for the hips translation
+    const leg = (P, up) => P.Hips.clone().sub(P.LeftFoot.clone().add(P.RightFoot).multiplyScalar(.5)).dot(up);
+    const k = leg(Wp, upT) / leg(src.Wp0, new T.Vector3(0, 1, 0));
+    // swing the target rest onto the source T-pose bone directions (top-down)
+    const Wq1 = {}, Wp1 = {}, dt = new T.Vector3(), ds = new T.Vector3(), S = new T.Quaternion();
+    const kids = {}; for (const b of order) if (b !== hips) (kids[canon(b.parent.name)] || (kids[canon(b.parent.name)] = [])).push(canon(b.name));
+    for (const b of order) {
+      const n = canon(b.name), p = b === hips ? null : canon(b.parent.name);
+      if (!p) { Wq1[n] = Wq[n].clone(); Wp1[n] = Wp[n].clone(); continue; }
+      Wp1[n] = Lp[n].clone().applyQuaternion(Wq1[p]).add(Wp1[p]);
+      Wq1[n] = Wq1[p].clone().multiply(Lq[n]);
+      const ch = PRIMARY[n] || (kids[n] && kids[n].length === 1 ? kids[n][0] : null);
+      if (ch && Lp[ch] && src.Wp0[n] && src.Wp0[ch]) {
+        dt.copy(Lp[ch]).applyQuaternion(Wq1[n]);
+        ds.copy(src.Wp0[ch]).sub(src.Wp0[n]).applyQuaternion(C);
+        if (dt.lengthSq() > 1e-12 && ds.lengthSq() > 1e-12) { S.setFromUnitVectors(dt.normalize(), ds.normalize()); Wq1[n].premultiply(S); }
+      }
+    }
+    // grounding: straightening the legs onto the T-pose directions changes the foot height; compensate on the hips
+    const ft = P => ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].filter(n => P[n]).reduce((a, n) => a.add(P[n]), new T.Vector3()).multiplyScalar(.25);
+    const gOff = upT.clone().multiplyScalar(ft(Wp).sub(ft(Wp1)).dot(upT));
+    // target bone -> binding name (sanitised names bind by name and are shared by clones; others by uuid)
+    const bind = {};
+    for (const b of order) { const n = canon(b.name); bind[n] = T.PropertyBinding.sanitizeNodeName(b.name) === b.name ? b.name : b.uuid; }
+    const sig = order.map(b => canon(b.name) + Lq[canon(b.name)].toArray().map(v => v.toFixed(4)).join(',')).join('|') + '|' + Lp.Hips.toArray().map(v => v.toFixed(4)) + '|' + k.toFixed(4) + '|' + ft(Wp).toArray().map(v => v.toFixed(4));
+    return {B, hips, order: order.map(b => canon(b.name)), parent: Object.fromEntries(order.map(b => [canon(b.name), b === hips ? null : canon(b.parent.name)])),
+      Lq, Lp, Wq1, C, Ci, k, bind, sig, upT, gOff, hip0: Lp.Hips.clone().add(gOff)};
+  }
+
+  // ---------- bake one clip for one rig ----------
+  const CACHE = new Map(); let sigN = 0; const SIGS = new Map();
+  function bake(rig, name, o) {
+    const sid = SIGS.get(rig.sig) || (SIGS.set(rig.sig, ++sigN), sigN);
+    const key = sid + '/' + name + (o.inPlace ? '/ip' : '');
+    if (CACHE.has(key)) return CACHE.get(key);
+    const src = LIB.src, L = LIB.clips[name]; const dur = L.dur;
+    const N = Math.max(1, Math.round(dur * FPS)), times = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) times[i] = Math.min(dur, i / FPS);
+    // interpolants for the source tracks
+    const ev = {};
+    for (const n in L.tracks) for (const p in L.tracks[n]) { const t = L.tracks[n][p]; (ev[n] || (ev[n] = {}))[p] = t.createInterpolant(); }
+    const mapped = rig.order.filter(n => src.Wq0[n]);
+    const out = {}; for (const n of rig.order) out[n] = new Float32Array((N + 1) * 4);
+    const hp = new Float32Array((N + 1) * 3);
+    const Ws = {}, Rt = {}; for (const n of src.order) Ws[n] = new T.Quaternion(); for (const n of rig.order) Rt[n] = new T.Quaternion();
+    const lq = new T.Quaternion(), tmp = new T.Quaternion(), D = new T.Quaternion(), v = new T.Vector3();
+    const inv0 = {}; for (const n of mapped) inv0[n] = src.Wq0[n].clone().invert();
+    let p0 = null, p1 = null;
+    for (let i = 0; i <= N; i++) {
+      const t = times[i];
+      for (const n of src.order) { const e = ev[n]; if (e && e.quaternion) lq.fromArray(e.quaternion.evaluate(t)).normalize(); else lq.copy(src.Lq[n]);
+        const p = src.parent[n]; if (p) Ws[n].multiplyQuaternions(Ws[p], lq); else Ws[n].copy(lq); }
+      for (const n of rig.order) {
+        const p = rig.parent[n];
+        if (src.Wq0[n]) { // Rt = C * Ws * Ws0^-1 * C^-1 * Wt0'
+          D.multiplyQuaternions(Ws[n], inv0[n]); Rt[n].copy(rig.C).multiply(D).multiply(rig.Ci).multiply(rig.Wq1[n]);
+        } else Rt[n].multiplyQuaternions(p ? Rt[p] : tmp.identity(), rig.Lq[n]);
+        if (p) lq.copy(Rt[p]).invert().multiply(Rt[n]); else lq.copy(Rt[n]);
+        if (i && lq.x * out[n][i * 4 - 4] + lq.y * out[n][i * 4 - 3] + lq.z * out[n][i * 4 - 2] + lq.w * out[n][i * 4 - 1] < 0) lq.set(-lq.x, -lq.y, -lq.z, -lq.w);
+        lq.toArray(out[n], i * 4);
+      }
+      // hips translation: rest + C * (src - src rest) * k
+      const e = ev.Hips && ev.Hips.position;
+      if (e) v.fromArray(e.evaluate(t)).sub(src.Lp.Hips); else v.set(0, 0, 0);
+      if (i === 0) p0 = v.clone(); if (i === N) p1 = v.clone();
+      v.applyQuaternion(rig.C).multiplyScalar(rig.k).add(rig.hip0); v.toArray(hp, i * 3);
+    }
+    if (o.inPlace && p0) { // strip horizontal root motion, keep height
+      const up = rig.upT;
+      for (let i = 0; i <= N; i++) { v.fromArray(hp, i * 3).sub(rig.hip0); v.copy(up).multiplyScalar(v.dot(up)); v.add(rig.hip0).toArray(hp, i * 3); }
+    }
+    const tracks = [];
+    for (const n of rig.order) {
+      const a = out[n]; let cst = true;
+      for (let i = 4; i < a.length && cst; i += 4) if (Math.abs(a[i] * a[0] + a[i + 1] * a[1] + a[i + 2] * a[2] + a[i + 3] * a[3]) < 0.999999) cst = false;
+      tracks.push(cst ? new T.QuaternionKeyframeTrack(rig.bind[n] + '.quaternion', [0], Array.from(a.subarray(0, 4))) : new T.QuaternionKeyframeTrack(rig.bind[n] + '.quaternion', times, a));
+    }
+    tracks.push(new T.VectorKeyframeTrack(rig.bind.Hips + '.position', times, hp));
+    const clip = new T.AnimationClip(name, dur, tracks);
+    CACHE.set(key, clip); return clip;
+  }
+
+  // ---------- controller ----------
+  function attach(obj, ao) {
+    ao = ao || {};
+    if (!LIB.ready) throw new Error('ANIMS.attach before load()');
+    const rig = analyse(obj, ao.boneMap); if (!rig) return null;
+    const mixer = new T.AnimationMixer(obj);
+    const acts = {};
+    const resolve = n => (ao.female && LIB.clips[n + '_f']) ? n + '_f' : (LIB.clips[n] ? n : (LIB.clips[n.replace(/_f$/, '')] ? n.replace(/_f$/, '') : null));
+    const action = (n, o) => { const k = n + (o && o.inPlace ? '/ip' : ''); return acts[k] || (acts[k] = mixer.clipAction(bake(rig, n, o || {}))); };
+    const worldScale = () => { const s = new T.Vector3(); rig.hips.parent.getWorldScale(s); return s.y; };
+    const C = {
+      mixer, rig, obj, current: null, mode: null,
+      has: n => !!resolve(n),
+      clip: n => { const r = resolve(n); return r ? action(r).getClip() : null; },
+      // ground speed of a locomotion clip at timeScale 1, in world units/s for this character
+      naturalSpeed(n) { const r = resolve(n); return r ? (LIB.meta[r].speed || 0) * rig.k * worldScale() : 0; },
+      play(n, o) {
+        o = o || {}; const r = resolve(n); if (!r) return null;
+        const meta = LIB.meta[r], fade = o.fade == null ? .25 : o.fade;
+        const a = action(r, {inPlace: o.inPlace});
+        const loop = o.loop == null ? meta.loop : o.loop;
+        if (C.mode === 'loco') { for (const k of ['idle', 'walk', 'run']) { const x = C._loco[k]; if (x) x.fadeOut(fade); } C.mode = null; }
+        const prev = C.current;
+        if (prev === a && a.isRunning()) return a;
+        a.reset(); a.enabled = true; a.setEffectiveTimeScale(o.timeScale || 1); a.setEffectiveWeight(1);
+        a.setLoop(loop ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = !loop;
+        if (prev && prev !== a) { a.crossFadeFrom(prev, fade, false); } else if (fade) a.fadeIn(fade);
+        a.play();
+        if (!loop) { C._then = o.then !== undefined ? o.then : (C._last || 'idle'); C._once = a; } else { C._last = n; C._once = null; }
+        C.current = a; return a;
+      },
+      // locomotion: v in world units/s. idle -> walk -> run, phase-synced; timeScale matches ground speed
+      loco(v, o) {
+        o = o || {};
+        const L = C._loco || (C._loco = {idle: action(resolve('idle')), walk: action(resolve(o.walk || 'walk')), run: action(resolve(o.run || 'run'))});
+        const fade = o.fade == null ? .3 : o.fade;
+        if (C.mode !== 'loco') {
+          for (const k in L) { const a = L[k]; a.reset(); a.setLoop(T.LoopRepeat, Infinity); a.setEffectiveWeight(0); a.play(); }
+          if (C.current && !Object.values(L).includes(C.current)) C.current.fadeOut(fade);
+          C.mode = 'loco'; C._lf = 0; C._fade = fade; C.current = null; C._once = null;
+        }
+        C._v = v; return C;
+      },
+      _locoUpdate(dt) {
+        const L = C._loco, v = Math.max(0, C._v || 0);
+        const vw = C.naturalSpeed('walk') || 1, vr = C.naturalSpeed('run') || 3;
+        const Tw = L.walk.getClip().duration, Tr = L.run.getClip().duration;
+        let wi = 0, ww = 0, wr = 0, tsw = 1, tsr = 1;
+        if (v < vw * .5) { const b = v / (vw * .5); wi = 1 - b; ww = b; tsw = Math.max(.5, v / vw); }
+        else if (v <= vw) { ww = 1; tsw = v / vw; }
+        else if (v < vr) { const b = (v - vw) / (vr - vw); ww = 1 - b; wr = b; const cyc = Tw + (Tr - Tw) * b; tsw = Tw / cyc; tsr = Tr / cyc;
+          // keep run phase locked to walk phase
+          L.run.time = (L.walk.time / Tw) * Tr; }
+        else { wr = 1; tsr = v / vr; }
+        C._lf = Math.min(1, C._lf + dt / (C._fade || .3)); const f = C._lf;
+        L.idle.setEffectiveWeight(wi * f); L.walk.setEffectiveWeight(ww * f); L.run.setEffectiveWeight(wr * f);
+        L.walk.setEffectiveTimeScale(tsw); L.run.setEffectiveTimeScale(tsr);
+        if (wr > 0 && ww === 0) L.walk.time = (L.run.time / Tr) * Tw; // re-sync walk when running only
+      },
+      update(dt) {
+        if (C.mode === 'loco') C._locoUpdate(dt);
+        mixer.update(dt);
+        if (C._once && !C._once.isRunning() && C._once.time >= C._once.getClip().duration - 1e-3) {
+          const nx = C._then; C._once = null; if (nx) C.play(nx, {fade: .3});
+        }
+      },
+      stop() { mixer.stopAllAction(); C.current = null; C.mode = null; },
+      dispose() { mixer.stopAllAction(); mixer.uncacheRoot(obj); },
+    };
+    return C;
+  }
+
+  LIB.load = load; LIB.attach = attach; LIB.bake = bake; LIB.analyse = analyse; LIB.cache = CACHE;
+  return LIB;
+}
+if (typeof window !== 'undefined') window.makeAnims = makeAnims;
+ const PCFG={"_note":"People animation + level of detail (src/js/people/people_anim.js). Models: every job/civil person loads levels.mid (assets/people/mid/, ~10k tris, replaces the old light assets/people/p_*.glb) and the nearest ones within hd.near metres of the camera (hd.inside indoors) swap to levels.hd, at most hd.max at once, released beyond hd.far. Same skeleton in both files, so the HD mesh is bound to the MID skeleton: one animation drives both, no pop. Animations: the Mixamo library (assets/people/anims/mixamo_lib.glb, src/js/people/anims.js); walkers blend idle/walk/run by their measured ground speed; a person standing still for a moment plays the clips of its role (job -> role below): [clip, weight, seconds] (seconds 0 = a one-shot played once). female: models that use the *_f clips.","levels":{"mid":"assets/people/mid/","hd":"assets/people/hd/"},"hd":{"near":13,"far":17,"inside":32,"max":8},"female":["p_young_woman_civil"],"jobs":{"Mechanic":"mech","Tire Technician":"mech","Pit Crew":"mech","Crusher Operator":"mech","Assembly Worker":"mech","Warehouse Worker":"mech","Receptionist":"desk","Cashier":"desk","Supermarket Cashier":"desk","Dispatcher":"desk","Court Clerk":"desk","Toll Operator":"desk","Station Master":"desk","Parking Attendant":"desk","Fuel Attendant":"desk","Wash Attendant":"desk","Car Salesman":"sales","Real Estate Agent":"sales","Shopkeeper":"sales","Event Host":"sales","Store Manager":"sales","Supermarket CEO":"sales","Market Vendor":"sales","Newspaper Vendor":"sales","Police Officer":"cop","Security Guard":"cop","Detective":"cop","Firefighter":"cop","Fire Chief":"cop","Park Ranger":"cop","Reporter":"talker","Lawyer":"talker","Mayor":"talker","Judge":"talker","Inspector":"talker","Architect":"talker","civ":"civ"},"roles":{"mech":[["idle",2,3],["kneel",3,7],["pick_up",1,0],["point",1,0]],"desk":[["idle",3,4],["talk",3,5],["talk2",2,4],["wave",0.5,0]],"sales":[["talk",3,5],["point",2,0],["idle",2,3],["talk2",1.5,4],["point2",1,0],["wave",0.6,0],["thumbs_up",0.5,0]],"cop":[["idle",5,5],["point",1,0],["talk",1,4]],"talker":[["idle",3,4],["talk",3,5],["talk2",2,4],["point",1,0]],"civ":[["idle",6,5],["talk",1.5,4],["thumbs_up",0.3,0],["wave",0.3,0]],"home":[["idle",3,4],["talk2",1,4],["thumbs_up",0.5,0],["clap",0.3,3]]}};
+ const PA={list:[],lib:null,libP:null,n:0,hdQ:0,hdP:{},frus:new T.Frustum(),pm:new T.Matrix4(),v:new T.Vector3(),v2:new T.Vector3(),sph:new T.Sphere(),stat:{live:0,upd:0,hd:0}};
+ const paLib=()=>PA.libP||(PA.libP=(X.ready1||Promise.resolve()).then(()=>{const A=makeAnims(T,{url:ASSET_BASE+'assets/people/anims/mixamo_lib.glb',loader:X.ld});return A.load().then(()=>{PA.lib=A;return A})}).catch(e=>{console.warn('people anims',e);return null}));
+ // one shared, slightly enlarged bind-pose sphere per geometry: skinned people can be frustum-culled (walk/kneel stay inside it)
+ function paSphere(o){const g=o.geometry;if(!g.userData.paS){if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere.clone();s.radius*=1.35;g.userData.paS=s}o.boundingSphere=g.userData.paS;o.frustumCulled=true}
+ // register a person built by personJob (key = model file name, e.g. p_car_mechanic) or personGLB (key 'man')
+ function paReg(g,root,key){let sk=null;root.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o});if(!sk)return null;
+  const pa={g,root,sk,key,female:PCFG.female.includes(key),ctl:null,on:false,act:null,v:0,still:0,rc:null,rT:0,last:null,acc:0,k:PA.n++,ws:1,wsN:0,hd:null,hdOn:false,gone:0,y0:g.position.y,seat:null};
+  paSphere(sk);g.userData.pa=pa;PA.list.push(pa);if(X&&X.ld)paLib();return pa}
+ function paDrop(pa){if(!pa)return;const i=PA.list.indexOf(pa);if(i>=0)PA.list.splice(i,1);if(pa.ctl)pa.ctl.dispose();pa.ctl=null;if(pa.g.userData.pa===pa)pa.g.userData.pa=null}
+ // building code: ask for a looping clip (e.g. 'wave', 'sit_idle'), null to go back to walking/idle. o.seat: world-space
+ // height of the seat (sit clips: the hips are lowered/raised onto it)
+ function pAct(m,name,o){const pa=m&&m.userData.pa;if(!pa)return false;pa.act=name||null;pa.seat=name&&o&&o.seat!=null?o.seat:null;return!!pa.ctl}
+ function paRole(pa){const ud=(pa.outer||pa.g).userData,r=ud.animRole||PCFG.jobs[pa.job||ud.job||''];return r&&PCFG.roles[r]||null}
+ function paPick(L){let s=0;for(const c of L)s+=c[1];let u=Math.random()*s;for(const c of L){u-=c[1];if(u<=0)return c}return L[0]}
+ function paLive(o,scn){while(o){if(!o.visible)return 0;if(o===scn)return 1;if(!o.parent)return o.isScene?-1:-2;o=o.parent}return 0}
+ // the HD mesh: the HD file's geometry and material (shared by everyone of that model), bound to this person's bones
+ function paHDscene(key){return PA.hdP[key]||(PA.hdP[key]=PA.hdQ=Promise.resolve(PA.hdQ).catch(()=>{}).then(()=>X.ready1).then(()=>X.ld.loadAsync(ASSET_BASE+PCFG.levels.hd+key+'.glb')).then(g=>{let s=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!s)s=o});return s}).catch(e=>{console.warn('people HD',key,e);return null}))}
+ function paHD(pa,on){if(on===pa.hdOn&&(!on||pa.hd))return;pa.hdOn=on;
+  if(!on){if(pa.hd){pa.hd.visible=false;pa.sk.visible=true}return}
+  if(pa.hd){pa.hd.visible=true;pa.sk.visible=false;return}
+  if(pa.hdLoading)return;pa.hdLoading=true;paHDscene(pa.key).then(src=>{if(!src)return;const by={};pa.root.traverse(o=>{if(o.isBone)by[o.name]=o});const bones=src.skeleton.bones.map(b=>by[b.name]);if(bones.some(b=>!b))return console.warn('people HD bones',pa.key);
+   const m=new T.SkinnedMesh(src.geometry,src.material);m.name='hd';m.position.copy(pa.sk.position);m.quaternion.copy(pa.sk.quaternion);m.scale.copy(pa.sk.scale);m.castShadow=pa.sk.castShadow;m.receiveShadow=pa.sk.receiveShadow;
+   m.bind(new T.Skeleton(bones,src.skeleton.boneInverses),pa.sk.bindMatrix);paSphere(m);pa.sk.parent.add(m);pa.hd=m;m.visible=pa.hdOn;pa.sk.visible=!pa.hdOn}).finally(()=>{pa.hdLoading=false})}
+ function paAttach(pa){
+  // the old walk clip is no longer needed; back to the rest pose first (the retarget reads the hips' current transform:
+  // the same rest for every clone of a model = one shared set of baked clips, and the feet on the ground)
+  for(const ud of[pa.g.userData,pa.outer&&pa.outer.userData])if(ud&&ud.mix){ud.mix.stopAllAction();ud.mix=null}
+  if(pa.g.userData.rest)for(const[b,q,p]of pa.g.userData.rest){b.quaternion.copy(q);b.position.copy(p)}
+  const c=PA.lib.attach(pa.root,{female:pa.female});if(!c)return;pa.ctl=c;
+  c.loco(0,{fade:0})}
+ // state for one person this frame (cheap; the mixer itself updates at the person's rate)
+ function paState(pa,dt){const c=pa.ctl,sc=pa.ws;
+  if(pa.act){if(pa.cur!==pa.act){c.play(pa.act,{fade:.35,loop:true});pa.cur=pa.act}pa.still=0;return}
+  const mv=pa.v>.25*sc&&(pa.on||pa.v>.7*sc);
+  if(mv){c.loco(pa.v);pa.cur='loco';pa.still=0;pa.rc=null;return}
+  pa.still+=dt;const L=pa.still>1.2?paRole(pa):null;
+  if(!L){c.loco(0);pa.cur='loco';return}
+  if((pa.rT-=dt)>0)return;const p=paPick(L),nm=p[0];pa.rc=nm;
+  if(nm==='idle'||!c.has(nm)){c.loco(0);pa.cur='loco';pa.rT=p[2]||3;return}
+  const once=!p[2];c.play(nm,{fade:.4,loop:!once&&nm!=='kneel'&&nm!=='pick_up',then:null});pa.cur=nm;const d=(c.clip(nm)||{duration:2}).duration;pa.rT=once?d+.3:Math.max(p[2],nm==='kneel'?d:0)}
+ // every frame, before the render: scn = the scene being drawn (the city or the interior), inside = interior view
+ function paTick(dt,scn,inside){if(!PA.list.length)return;dt=Math.min(dt||0,.25);PA.n++;
+  camera.updateMatrixWorld();PA.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);PA.frus.setFromProjectionMatrix(PA.pm);
+  const cp=camera.position,lib=PA.lib,near=inside?PCFG.hd.inside:PCFG.hd.near,far=inside?PCFG.hd.inside*1.3:PCFG.hd.far,hdC=[];let attach=6,live=0,upd=0;
+  for(let i=PA.list.length-1;i>=0;i--){const pa=PA.list[i];if(pa.outer&&!pa.outer.visible){pa.acc+=dt;continue}
+   const lv=paLive(pa.g,scn);if(lv!==1){if(lv===-2){if((pa.gone+=dt)>3){if(pa.ctl)pa.ctl.dispose();PA.list.splice(i,1);pa.g.userData.pa=null;if(pa.outer&&pa.outer.userData.pa===pa)pa.outer.userData.pa=null}}else pa.gone=0;pa.acc=Math.min(1,pa.acc+dt);pa.last=null;if(pa.hdOn)paHD(pa,false);continue}
+   pa.gone=0;live++;
+   if(!pa.ctl){if(!lib||attach<=0)continue;attach--;paAttach(pa);if(!pa.ctl)continue}
+   const g=pa.g;g.updateWorldMatrix(true,false);const p=PA.v.setFromMatrixPosition(g.matrixWorld);
+   if(!(pa.wsN--)){pa.wsN=90;pa.ws=PA.v2.setFromMatrixScale(g.matrixWorld).y||1}
+   // ground speed from the movement since last frame (a jump of more than 8 m/s is a teleport, not a walk)
+   if(pa.last&&dt>0){const s=Math.hypot(p.x-pa.last.x,p.z-pa.last.z)/dt;if(s<8*pa.ws)pa.v+=(s-pa.v)*Math.min(1,dt/.18)}(pa.last||(pa.last=new T.Vector3())).copy(p);
+   paState(pa,dt);
+   const d=p.distanceTo(cp)/pa.ws;PA.sph.center.copy(p);PA.sph.radius=1.6*pa.ws;const vis=PA.frus.intersectsSphere(PA.sph);
+   if(pa.key!=='man'&&vis&&d<far)hdC.push([pa.hdOn?d-3:d,pa,d]);else if(pa.hdOn)paHD(pa,false);
+   pa.acc+=dt;const every=!vis?12:d<22?1:d<50?2:d<100?3:6;
+   if((PA.n+pa.k)%every===0||pa.act&&pa.acc>.05){pa.ctl.update(pa.acc);pa.uDt=pa.acc;pa.acc=0;upd++;
+    if(pa.seat!=null&&pa.ctl.rig.hips){const h=pa.ctl.rig.hips;h.updateWorldMatrix(true,false);const k=Math.min(1,pa.uDt*5);g.position.y+=k*(pa.seat+.1*pa.ws-h.matrixWorld.elements[13])/(g.parent?PA.v2.setFromMatrixScale(g.parent.matrixWorld).y:1)}
+    else if(g.position.y!==pa.y0){const k=Math.min(1,pa.uDt*5);g.position.y+=(pa.y0-g.position.y)*k;if(Math.abs(g.position.y-pa.y0)<1e-3)g.position.y=pa.y0}}}
+  // HD for the nearest few on screen (hysteresis: the ones already HD keep it until hd.far)
+  hdC.sort((a,b)=>a[0]-b[0]);let n=0;for(const[,pa,d]of hdC){const on=n<PCFG.hd.max&&(d<near||pa.hdOn&&d<far);if(on)n++;paHD(pa,on)}
+  PA.stat.live=live;PA.stat.upd=upd;PA.stat.hd=n}
+ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__PA=PA;
+ // job outfits made in Tripo (Mixamo rig): the MID level (src/data/people/anim_roles.json levels.mid) loaded on demand; HD swap and Mixamo animations in people/people_anim.js
  const JOB_GLB={"Homeless":"p_homeless","Bus Driver":"p_bus_driver","Taxi Driver":"p_bus_driver","Parts Van Driver":"p_bus_driver","Train Driver":"p_bus_driver","Station Master":"p_bus_driver","Garbage Truck Driver":"p_sanitation_worker","Garbage Collector":"p_sanitation_worker","Tow Truck Driver":"p_tow_truck_driver","Dispatcher":"p_tow_truck_driver","Crane Operator":"p_tow_truck_driver","Toll Operator":"p_tow_truck_driver","Receptionist":"p_friendly_salesperson","Cashier":"p_friendly_salesperson","Supermarket Cashier":"p_friendly_salesperson","Store Manager":"p_office_worker","Supermarket CEO":"p_office_worker","Car Salesman":"p_friendly_salesperson","Real Estate Agent":"p_friendly_salesperson","Shopkeeper":"p_friendly_salesperson","Event Host":"p_friendly_salesperson","Fuel Attendant":"p_gas_station_attendant","Wash Attendant":"p_gas_station_attendant","Parking Attendant":"p_gas_station_attendant","Police Officer":"p_police_officer","Security Guard":"p_police_officer","Detective":"p_detective","Firefighter":"p_firefighter","Fire Chief":"p_firefighter","Park Ranger":"p_park_ranger","Court Clerk":"p_office_worker","Mayor":"p_office_worker","Architect":"p_office_worker","Lawyer":"p_office_worker","Judge":"p_office_worker","Inspector":"p_office_worker","Reporter":"p_news_reporter","Newspaper Vendor":"p_news_reporter","Market Vendor":"p_christmas_market_vendor","Mechanic":"p_car_mechanic","Tire Technician":"p_car_mechanic","Crusher Operator":"p_car_mechanic","Dismantler":"p_car_mechanic","Weighbridge Clerk":"p_office_worker","Assembly Worker":"p_car_mechanic","Warehouse Worker":"p_car_mechanic","Pit Crew":"p_car_mechanic"},CIV_GLB=['p_young_man_civil','p_young_woman_civil'],JOBP={};
- const jobScene=f=>JOBP[f]||(JOBP[f]=X.ready1.then(()=>X.ld.loadAsync(ASSET_BASE+'assets/people/'+f+'.glb')).then(g=>{g.scene.userData.clip=g.animations[0]||null;return g.scene}));
+ const jobScene=f=>JOBP[f]||(JOBP[f]=X.ready1.then(()=>X.ld.loadAsync(ASSET_BASE+PCFG.levels.mid+f+'.glb')).then(g=>{g.scene.userData.clip=g.animations[0]||null;g.scene.userData.key=f;return g.scene}));
 
  // ---- football: 22 animated Mixamo players (assets/world/player.glb) ----
  function stadPlayers(g,P0,caps,ball,OP){OP=OP||{};const HL=OP.HL||20,HW=OP.HW||12.5,PH=OP.ph||1.55,SC=HL/20;
@@ -4052,18 +4351,18 @@ function make3D(T,X){
      p.mx.update(dt)}
    };if(OP.inside)OP.inside.step=step;else W3.anim.push(step)};
   go().catch(e=>console.warn('players',e))}
- function personJob(src){const g=new T.Group();const m=X.SUc(src);g.add(m);m.updateMatrixWorld(true);const B={},MAP={LeftUpLeg:'UpperLegL',RightUpLeg:'UpperLegR',LeftLeg:'LowerLegL',RightLeg:'LowerLegR',LeftArm:'UpperArmL',RightArm:'UpperArmR',LeftForeArm:'LowerArmL',RightForeArm:'LowerArmR',Spine:'Spine',Spine1:'Spine1',Neck:'Neck'};
+ function personJob(src,key){const g=new T.Group();const m=X.SUc(src);g.add(m);m.updateMatrixWorld(true);const B={},MAP={LeftUpLeg:'UpperLegL',RightUpLeg:'UpperLegR',LeftLeg:'LowerLegL',RightLeg:'LowerLegR',LeftArm:'UpperArmL',RightArm:'UpperArmR',LeftForeArm:'LowerArmL',RightForeArm:'LowerArmR',Spine:'Spine',Spine1:'Spine1',Neck:'Neck'};
   m.traverse(o=>{if(o.isBone){const k=o.name.match(/(LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftArm|RightArm|LeftForeArm|RightForeArm|Spine|Spine1|Neck)$/);if(k)B[MAP[k[1]]]=o}if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   const a=new T.Vector3(),b=new T.Vector3(),q=new T.Quaternion(),pq=new T.Quaternion();
   for(const[k,sd]of[['UpperArmL',1],['UpperArmR',-1]]){const bn=B[k],ch=B['LowerArm'+k.slice(-1)];if(!bn||!ch)continue;bn.getWorldPosition(a);ch.getWorldPosition(b);const d=b.sub(a).normalize(),tg=new T.Vector3(.22*sd,-1,.06).normalize();
    bn.getWorldQuaternion(q);q.premultiply(new T.Quaternion().setFromUnitVectors(d,tg));bn.parent.getWorldQuaternion(pq);bn.quaternion.copy(pq.invert().multiply(q));m.updateMatrixWorld(true)}
   const bb=new T.Box3().setFromObject(m,true),h=bb.max.y-bb.min.y,sc=1.8/h;m.scale.multiplyScalar(sc);m.position.y=-bb.min.y*sc;g.updateMatrixWorld(true);
   const rig={},wq=new T.Quaternion();for(const k in B){B[k].getWorldQuaternion(wq);rig[k]={b:B[k],q0:B[k].quaternion.clone(),ax:new T.Vector3(1,0,0).applyQuaternion(wq.clone().invert()).normalize()}}
-  g.userData.rig=rig;g.userData.rigS=-1;const clip=src.userData.clip;if(clip){const rest=[];m.traverse(o=>{if(o.isBone)rest.push([o,o.quaternion.clone(),o.position.clone()])});const mx=new T.AnimationMixer(m),ac=mx.clipAction(clip);ac.play();g.userData.mix=mx;g.userData.dur=clip.duration;g.userData.rest=rest}g.userData.legs=[new T.Object3D(),new T.Object3D()];return g}
+  g.userData.rig=rig;g.userData.rigS=-1;const clip=src.userData.clip;if(clip){const rest=[];m.traverse(o=>{if(o.isBone)rest.push([o,o.quaternion.clone(),o.position.clone()])});const mx=new T.AnimationMixer(m),ac=mx.clipAction(clip);ac.play();g.userData.mix=mx;g.userData.dur=clip.duration;g.userData.rest=rest}g.userData.legs=[new T.Object3D(),new T.Object3D()];paReg(g,m,key||src.userData.key||'');return g}
  // swap an interior person to the new job model (keeps the same object, so the building code that moves it keeps working)
- function upgP(m,job,i){if(!job||!(X&&X.ld&&X.SUc))return m;const f=job==='civ'?CIV_GLB[(i||0)%2]:JOB_GLB[job];if(!f)return m;jobScene(f).then(sc=>{const ng=personJob(sc);m.children.forEach(c=>c.visible=false);m.add(ng);const ph=m.userData.ph;Object.assign(m.userData,ng.userData);m.userData.ph=ph}).catch(e=>console.warn('upgP',job,e));return m}
+ function upgP(m,job,i){if(!job||!(X&&X.ld&&X.SUc))return m;const f=job==='civ'?CIV_GLB[(i||0)%2]:JOB_GLB[job];if(!f)return m;jobScene(f).then(sc=>{const ng=personJob(sc);m.children.forEach(c=>c.visible=false);m.add(ng);const ph=m.userData.ph;paDrop(m.userData.pa);Object.assign(m.userData,ng.userData);m.userData.ph=ph;const pa=ng.userData.pa;if(pa){pa.outer=m;pa.job=job}}).catch(e=>console.warn('upgP',job,e));return m}
  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__WK={walk:(...a)=>walkPose(...a),job:(...a)=>personJob(...a),js:f=>jobScene(f)};
- function walkPose(g,t,on){const r=g.userData.rig;if(!r)return false;const mx=g.userData.mix;if(mx){if(!on){if(g.userData.won){for(const[b,q,p]of g.userData.rest){b.quaternion.copy(q);b.position.copy(p)}g.userData.won=false}return true}g.userData.won=true;mx.setTime((((t/(4*Math.PI))%1)+1)%1*g.userData.dur);return true}const A=(k,v)=>{const q=r[k];if(!q)return;WQ.setFromAxisAngle(q.ax,v);q.b.quaternion.copy(q.q0).multiply(WQ)};
+ function walkPose(g,t,on){const pa=g.userData.pa;if(pa&&pa.ctl){pa.on=!!on;return true}const r=g.userData.rig;if(!r)return false;const mx=g.userData.mix;if(mx){if(!on){if(g.userData.won){for(const[b,q,p]of g.userData.rest){b.quaternion.copy(q);b.position.copy(p)}g.userData.won=false}return true}g.userData.won=true;mx.setTime((((t/(4*Math.PI))%1)+1)%1*g.userData.dur);return true}const A=(k,v)=>{const q=r[k];if(!q)return;WQ.setFromAxisAngle(q.ax,v);q.b.quaternion.copy(q.q0).multiply(WQ)};
   if(!on){for(const k in r)r[k].b.quaternion.copy(r[k].q0);return true}
   const f=Math.sin(t),c=Math.cos(t),kn=x=>x>0?x*x*(3-2*x):0;
   const S=g.userData.rigS||1;A('UpperLegL',-.42*f*S);A('UpperLegR',.42*f*S);A('LowerLegL',.12+.75*kn(c*S));A('LowerLegR',.12+.75*kn(-c*S));
@@ -4128,7 +4427,7 @@ function make3D(T,X){
   g.userData.legs=legs;return g}
  const JOBCOL={'Homeless':'#7a6a55','Mechanic':'#1d4fb8','Receptionist':'#1d4fb8','Tow Truck Driver':'#f2a51a','Dispatcher':'#f2a51a','Inspector':'#e8b931','Crusher Operator':'#e8b931','Police Officer':'#141a28','Detective':'#141a28','Lawyer':'#22252b','Judge':'#22252b','Car Salesman':'#22252b','Park Ranger':'#2e7d4f','Newspaper Vendor':'#2e7d4f','Cashier':'#d93a2f','Fuel Attendant':'#d93a2f','Santa':'#c0392b','Elf':'#2e7d4f','Market Vendor':'#d93a2f'};
  const pedMeshes=peds.map(p=>{const jc=X&&p.name&&jobOf(p.name)?JOBCOL[jobOf(p.name)]:null;const g=personMesh(jc||p.col,p.skin,p.hair);g.scale.setScalar(p.name?1.08:1);scene.add(g);return g});
- const PEDALT=[];if(X&&X.ld&&X.SUc)peds.forEach((p,k)=>{const jt=p.name?jobOf(p.name):null;if(jt==='Santa'||jt==='Elf')return;const f=(jt&&JOB_GLB[jt])||(jt&&jt!=='Homeless'&&jt!=='Thief'&&p.name?null:CIV_GLB[k%2]);if(!f)return;jobScene(f).then(sc=>{const old=pedMeshes[k],ng=personJob(sc);ng.scale.copy(old.scale);ng.position.copy(old.position);ng.rotation.copy(old.rotation);ng.visible=old.visible;scene.remove(old);scene.add(ng);pedMeshes[k]=ng;old.userData.isOld=1;PEDALT[k]=old}).catch(e=>console.warn('job model',f,e))});
+ const PEDALT=[];if(X&&X.ld&&X.SUc)peds.forEach((p,k)=>{const jt=p.name?jobOf(p.name):null;if(jt==='Santa'||jt==='Elf')return;const f=(jt&&JOB_GLB[jt])||(jt&&jt!=='Homeless'&&jt!=='Thief'&&p.name?null:CIV_GLB[k%2]);if(!f)return;jobScene(f).then(sc=>{const old=pedMeshes[k],ng=personJob(sc);if(ng.userData.pa)ng.userData.pa.job=jt||'civ';ng.scale.copy(old.scale);ng.position.copy(old.position);ng.rotation.copy(old.rotation);ng.visible=old.visible;scene.remove(old);scene.add(ng);pedMeshes[k]=ng;old.userData.isOld=1;PEDALT[k]=old}).catch(e=>console.warn('job model',f,e))});
  // recorder hooks: follow a pedestrian by job, and swap back to the old people for a before/after
  window.__PEDH={pick:(re,ex)=>{const r=new RegExp(re,'i');let best=null,bd=1e9;peds.forEach((p,k)=>{const m=pedMeshes[k];if(best!=null||!m||!m.visible||m.userData.isOld||!p.name||(ex&&ex.includes(k)))return;if(r.test(jobOf(p.name)||''))best=k});return best},pos:k=>{const m=pedMeshes[k],p=peds[k];return m?{x:U(p.x),z:U(p.y),a:p.ang,vis:m.visible}:null},old:v=>{peds.forEach((p,k)=>{const a=PEDALT[k],cur=pedMeshes[k];if(!a||!!cur.userData.isOld===!!v)return;a.position.copy(cur.position);a.rotation.copy(cur.rotation);a.visible=cur.visible;scene.remove(cur);scene.add(a);PEDALT[k]=cur;pedMeshes[k]=a})},jobs:()=>peds.map((p,k)=>[k,p.name,p.name&&jobOf(p.name),pedMeshes[k]&&pedMeshes[k].visible])};
  if(location.hostname==='localhost')window.__pedG=k=>pedMeshes[k];window.__pedM=()=>pedMeshes.map((g,k)=>[k,peds[k].name,peds[k].name?jobOf(peds[k].name):null,!!g.userData.rig&&!!g.userData.rig.UpperArmL&&g.userData.rig.UpperArmL.b.name,g.position.x,g.position.z,g.rotation.y]);
@@ -4136,7 +4435,7 @@ function make3D(T,X){
  const _pv=new T.Vector3();
  function syncPeople(){
   peds.forEach((p,k)=>{const g=pedMeshes[k];const walking=p.pause<=0;const sw=walking?Math.sin(p.phase*2)*.5:0;
-   const rg=lodPersonFrozen(g)?!!g.userData.rig:walkPose(g,p.phase*.7,walking);g.position.set(U(p.x),(p.h!=null?p.h:.25)+(walking?Math.abs(Math.sin(rg?p.phase*.7:p.phase*2))*(rg?.015:.04):0),U(p.y));g.rotation.y=Math.PI/2-p.ang;if(!rg){g.userData.legs[0].rotation.x=sw;g.userData.legs[1].rotation.x=-sw}});
+   const rg=lodPersonFrozen(g)?!!g.userData.rig:walkPose(g,p.phase*.7,walking);g.position.set(U(p.x),(p.h!=null?p.h:.25)+(walking&&!(g.userData.pa&&g.userData.pa.ctl)?Math.abs(Math.sin(rg?p.phase*.7:p.phase*2))*(rg?.015:.04):0),U(p.y));g.rotation.y=Math.PI/2-p.ang;if(!rg){g.userData.legs[0].rotation.x=sw;g.userData.legs[1].rotation.x=-sw}});
   B.oficina.slots.forEach((s,k)=>{const g=mech[k];const on=s.car&&s.car.state==='service'&&s.car.kind==='car';g.visible=on;if(!on)return;const ph=simTime*2+k,q=lotPt(s.b,s.ux+19+Math.sin(ph)*2.5,s.uy+Math.cos(ph*.7)*12);g.position.set(U(q.x),Y0,U(q.y));g.rotation.y=-Math.PI/2+Math.sin(ph)*.4-s.b.rot})}
  // ---------- particles ----------
  const PMAX=500,pGeo=new T.BufferGeometry(),pPos=new Float32Array(PMAX*3),pCol=new Float32Array(PMAX*3);
@@ -5906,7 +6205,7 @@ function make3D(T,X){
   PS.cv=document.createElement('canvas');PS.cv.width=1024;PS.cv.height=640;PS.tex=new T.CanvasTexture(PS.cv);PS.tex.colorSpace=T.SRGBColorSpace;
   R.B2(13.4,8.6,.3,mat.dark,12,.9,-10.6,false);const wb=new T.Mesh(new T.PlaneGeometry(12.8,8),new T.MeshBasicMaterial({map:PS.tex,toneMapped:false}));wb.position.set(12,5.2,-10.4);R.add(wb);PS.v='';
   // front desk
-  R.B2(7,1.6,2,M(0x1d4fb8),-6,0,8);R.B2(7.2,.15,2.2,M(0xe9e5dc),-6,1.6,8);PS.desk=mkP(PS.S,'#141a28',185,'Police Officer');putP(PS.desk,{x:-6,z:6.2,ang:0},false);
+  R.B2(7,1.6,2,M(0x1d4fb8),-6,0,8);R.B2(7.2,.15,2.2,M(0xe9e5dc),-6,1.6,8);PS.desk=mkP(PS.S,'#141a28',185,'Detective');putP(PS.desk,{x:-6,z:6.2,ang:0},false);
   PS.L=[mkP(PS.S,null,186,'civ'),mkP(PS.S,null,187,'civ')];PS.built=true;wantedBoard()}
  function wantedBoard(){const th=thieves(),cs=CASES.slice(0,3);const key=th.join('|')+'#'+cs.map(c=>c.no+c.verdict).join('|')+(crime?'!'+crime.thief:'');if(key===PS.v)return;PS.v=key;
   const x=PS.cv.getContext('2d'),W=1024,H=640;x.fillStyle='#f1e7c9';x.fillRect(0,0,W,H);x.fillStyle='#8a1a14';x.font="900 96px 'Barlow Condensed',sans-serif";x.textAlign='center';x.textBaseline='alphabetic';x.fillText('WANTED',W/2,110);
@@ -6270,7 +6569,7 @@ function make3D(T,X){
  // ---------- people inside the buildings ----------
  function pathPos(pts,u){let tot=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
   let d=clamp(u,0,1)*tot;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const k=seg[i]?clamp(d/seg[i],0,1):0,a=pts[i],b=pts[i+1];return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,ang:Math.atan2(b[0]-a[0],b[1]-a[1])}}d-=seg[i]}return{x:pts[0][0],z:pts[0][1],ang:0}}
- function putP(m,p,moving,ang){m.position.set(p.x,0,p.z);m.rotation.y=ang!=null?ang:p.ang;const rg0=!!m.userData.rig,ph=simTime*(rg0?6.5:9)+(m.userData.ph||0),sw=moving?Math.sin(ph)*.55:0,rg=walkPose(m,ph,moving);if(!rg){m.userData.legs[0].rotation.x=sw;m.userData.legs[1].rotation.x=-sw}m.position.y=moving?Math.abs(Math.sin(ph))*(rg?.02:.06):0}
+ function putP(m,p,moving,ang){m.position.set(p.x,0,p.z);m.rotation.y=ang!=null?ang:p.ang;const rg0=!!m.userData.rig,ph=simTime*(rg0?6.5:9)+(m.userData.ph||0),sw=moving?Math.sin(ph)*.55:0,rg=walkPose(m,ph,moving);if(!rg){m.userData.legs[0].rotation.x=sw;m.userData.legs[1].rotation.x=-sw}m.position.y=moving&&!(m.userData.pa&&m.userData.pa.ctl)?Math.abs(Math.sin(ph))*(rg?.02:.06):0}
  // a looping errand: walk the path there, wait, walk back, wait
  function loopP(m,pts,period,off,wait){const ph=((simTime/period)+off)%1,w=wait||.2,go=(1-2*w)/2;
   if(ph<go)putP(m,pathPos(pts,ph/go),true);else if(ph<go+w)putP(m,pathPos(pts,1),false);else if(ph<2*go+w)putP(m,pathPos([...pts].reverse(),(ph-go-w)/go),true);else putP(m,pathPos(pts,0),false)}
@@ -7684,20 +7983,21 @@ const sig=ALL_MS.map(m=>isOpen(m.type)?1:0).join('')+'|'+sv+'|'+(nextMilestone()
     // the resident's car (the city's own car models, same as the traffic), picked for the resident; faces the roller door
     const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:P.car,m:cm||{}},{hd:1});car.scale.setScalar(2);car.position.set(15.5,0,-1.1);car.rotation.y=H2;car.userData.share=1;R.add(car);HM.car=car;HM.cm=cm;
     // the resident (civilian clothes at home) and a walk round the house
-    HM.p=mkP(HM.S,null,(hh>>>8)%40,'civ');HM.p.userData.share=1;HM.wt=0;putP(HM.p,{x:-16.3,z:-2.5,ang:-H2},false);
+    HM.p=mkP(HM.S,null,(hh>>>8)%40,'civ');HM.p.userData.share=1;HM.p.userData.animRole='home';HM.wt=0;putP(HM.p,{x:-16.3,z:-2.5,ang:-H2},false);
     const S1=[-16.3,-2.5],K2=[-20,-7.6],S3=[1.3,-7.3],S4=[11.2,-8],S5=[20.6,-1.2],DL=[3,-5],DR=[7.2,-5];
-    HM.legs=[{p:[S1,[-16.3,-6.9],K2],w:6,a:Math.PI},{p:[K2,[-10,-6.4],S3],w:7,a:-2.4},{p:[S3,DL,DR,S4],w:6,a:Math.PI},{p:[S4,[13,-4.4],[20.6,-4.4],S5],w:8,a:-H2},
+    const CH=[-.6,-7.5];// the desk chair (seat top 1.3): the resident sits there for a while (sit_idle, people/people_anim.js)
+    HM.legs=[{p:[S1,[-16.3,-6.9],K2],w:6,a:Math.PI},{p:[K2,[-10,-6.4],CH],w:9,a:Math.PI,sit:1.3},{p:[CH,S3,DL,DR,S4],w:6,a:Math.PI},{p:[S4,[13,-4.4],[20.6,-4.4],S5],w:8,a:-H2},
      {p:[S5,[20.6,3.2],[9,3.4],DR,DL,[-9,3.2],[-16.3,3.2],S1],w:9,a:-H2}];
     for(const L of HM.legs){let d=0;for(let i=1;i<L.p.length;i++)d+=Math.hypot(L.p[i][0]-L.p[i-1][0],L.p[i][1]-L.p[i-1][1]);L.t=d/3.2}HM.cyc=HM.legs.reduce((s,L)=>s+L.t+L.w,0);
     HM.built=true}
    // the wave: the right upper arm raised sideways (about the model's forward axis), the forearm swinging
    const WQ2=new T.Quaternion(),WQ3=new T.Quaternion(),WV=new T.Vector3();
-   function homeWave(m,k,t){const r=m.userData.rig;if(!r||!r.UpperArmR||!r.LowerArmR)return;const ua=r.UpperArmR,la=r.LowerArmR;
+   function homeWave(m,k,t){if(pAct(m,k>.05?'wave':null)||m.userData.pa&&m.userData.pa.ctl)return;const r=m.userData.rig;if(!r||!r.UpperArmR||!r.LowerArmR)return;const ua=r.UpperArmR,la=r.LowerArmR;
     if(!ua.az){for(const q of[ua,la]){q.b.quaternion.copy(q.q0)}m.updateMatrixWorld(true);m.getWorldQuaternion(WQ2).invert();for(const q of[ua,la]){q.b.getWorldQuaternion(WQ3);WQ3.premultiply(WQ2).invert();q.az=new T.Vector3(0,0,1).applyQuaternion(WQ3).normalize()}}
     ua.b.quaternion.copy(ua.q0).multiply(WQ2.setFromAxisAngle(ua.az,-2.5*k));la.b.quaternion.copy(la.q0).multiply(WQ3.setFromAxisAngle(la.az,(-.35+.45*Math.sin(t*9))*k))}
    function syncHome(dt){dt=dt||0;HM.clk+=dt;const m=HM.p;if(!m)return;const e=HM.clk-HM.t0,win=(u,a,b)=>u>a&&u<b?Math.min(1,(u-a)/.35,(b-u)/.35):0,greet=win(e,.05,3.9);HM.greet=greet;
     if(e>=0&&e<3.9){m.position.y=0;const ty=Math.atan2(camera.position.x-m.position.x,camera.position.z-m.position.z);let d=ty-m.rotation.y;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;m.rotation.y+=d*Math.min(1,dt*8);walkPose(m,0,false);homeWave(m,greet,HM.clk);return}
-    HM.wt+=dt;let u=HM.wt%HM.cyc;for(const L of HM.legs){if(u<L.t){putP(m,pathPos(L.p,u/L.t),true);return}u-=L.t;if(u<L.w){const end=L.p[L.p.length-1];putP(m,{x:end[0],z:end[1],ang:L.a},false);homeWave(m,0,0);return}u-=L.w}}
+    HM.wt+=dt;let u=HM.wt%HM.cyc;for(const L of HM.legs){if(u<L.t){pAct(m,null);putP(m,pathPos(L.p,u/L.t),true);return}u-=L.t;if(u<L.w){const end=L.p[L.p.length-1];putP(m,{x:end[0],z:end[1],ang:L.a},false);if(L.sit&&m.userData.pa&&m.userData.pa.ctl&&u>.4&&u<L.w-.6)pAct(m,'sit_idle',{seat:HM.S.localToWorld(WV.set(end[0],L.sit,end[1])).y});else homeWave(m,0,0);return}u-=L.w}}
    function labelsHome(){const m=HM.p,n=HM.n;if(m){const j=n?jobOf(n):null,sz=clamp(1000/cam.dist,13,22);
      if(n)tag(m.position.x,4.2,m.position.z,`★ ${hshort(n,22)} · ${(j&&j!=='Homeless'?j:'Resident').toUpperCase()}`,'rgba(46,139,87,.95)','#fff');
      if(HM.greet>.2){const p=toHud(m.position.x,4.2,m.position.z);if(p){hctx.globalAlpha=Math.min(1,HM.greet*1.5);pill('HI! WELCOME TO MY PLACE!',p.x,p.y-sz*2.4,sz,'#ffffff','#1f3a6e','#1f3a6e');hctx.globalAlpha=1}}}
@@ -8578,8 +8878,8 @@ const sig=ALL_MS.map(m=>isOpen(m.type)?1:0).join('')+'|'+sv+'|'+(nextMilestone()
   const c=sun.shadow.camera;c.left=-S;c.right=S;c.top=H;c.bottom=-H;c.updateProjectionMatrix();sun.target.position.set(x,0,z);sun.position.set(x,0,z).add(SF.off);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
  function frame(dt){if(renderer.shadowMap.enabled){AQ.acc+=dt;AQ.n++;if(AQ.acc>=2){AQ.fps=AQ.n/AQ.acc;AQ.acc=0;AQ.n=0;const f=AQ.fps;if(f<32)AQ.shEvery=Math.min(5,AQ.shEvery+1);else if(f>52)AQ.shEvery=Math.max(2,AQ.shEvery-1)}if(++AQ.shN>=(window.__MANUAL?1:AQ.shEvery)){AQ.shN=0;renderer.shadowMap.needsUpdate=true}}
   if(WORLD&&(tfT-=dt)<=0){tfT=2;treeify()}resize();idle+=dt;stepFade(dt);if(idle>25&&!dragging)cam.yaw+=dt*(mode==='in'?.04:.025);
-  if(mode==='in'){cur.sync(dt);placeCam();RENDER(cur.scene);hctx.setTransform(HUDK,0,0,HUDK,0,0);hctx.clearRect(0,0,HUDW,HUDH);cur.labels()}
-  else{placeCam();if(DRV&&DRV.on)DRV.frame(dt,fadeTo);syncBuildings();syncPile();syncCars(dt);syncPeople();syncParticles();syncDetails();if(WORLD&&W3.sync)W3.sync(dt);if(XMAS)XMS.sync(dt);applyNight(false);mergeTick(dt);if(CITY2){if(typeof C2W!=='undefined')C2W.sync(dt);if(typeof conTick!=='undefined')conTick(simTime)}placeCam();lodEnd();fitShadow();RENDER(scene);
+  if(mode==='in'){cur.sync(dt);placeCam();paTick(dt,cur.scene,true);RENDER(cur.scene);hctx.setTransform(HUDK,0,0,HUDK,0,0);hctx.clearRect(0,0,HUDW,HUDH);cur.labels()}
+  else{placeCam();if(DRV&&DRV.on)DRV.frame(dt,fadeTo);syncBuildings();syncPile();syncCars(dt);syncPeople();syncParticles();syncDetails();if(WORLD&&W3.sync)W3.sync(dt);if(XMAS)XMS.sync(dt);applyNight(false);mergeTick(dt);if(CITY2){if(typeof C2W!=='undefined')C2W.sync(dt);if(typeof conTick!=='undefined')conTick(simTime)}placeCam();lodEnd();fitShadow();paTick(dt,scene,false);RENDER(scene);
   hctx.setTransform(HUDK,0,0,HUDK,0,0);hctx.clearRect(0,0,HUDW,HUDH);if(!(window.__ONFP&&window.__ONFP.on)){drawLabels();if(XMAS)XMS.labels()}const keep=ctx;ctx=hctx;try{if(showHud&&!trailer&&!(DRV&&DRV.on))hudScaled(drawHUD);if(!trailer)hudScaled(drawCeleb)}finally{ctx=keep}if(WORLD&&W3.dragHudDraw)W3.dragHudDraw()}
   if(fadeTo){const a=fade<1?fade:2-fade;hctx.fillStyle=`rgba(5,9,15,${clamp(a,0,1).toFixed(3)})`;hctx.fillRect(0,0,HUDW,HUDH)}}
  function reset(){Object.assign(cam,mode==='in'?cur.home:home);idle=0}

@@ -42,11 +42,11 @@
      p.mx.update(dt)}
    };if(OP.inside)OP.inside.step=step;else W3.anim.push(step)};
   go().catch(e=>console.warn('players',e))}
- function personJob(src){const g=new T.Group();const m=X.SUc(src);g.add(m);m.updateMatrixWorld(true);const B={},MAP={LeftUpLeg:'UpperLegL',RightUpLeg:'UpperLegR',LeftLeg:'LowerLegL',RightLeg:'LowerLegR',LeftArm:'UpperArmL',RightArm:'UpperArmR',LeftForeArm:'LowerArmL',RightForeArm:'LowerArmR',Spine:'Spine',Spine1:'Spine1',Neck:'Neck'};
+ function personJob(src,key){const g=new T.Group();const m=X.SUc(src);g.add(m);m.updateMatrixWorld(true);const B={},MAP={LeftUpLeg:'UpperLegL',RightUpLeg:'UpperLegR',LeftLeg:'LowerLegL',RightLeg:'LowerLegR',LeftArm:'UpperArmL',RightArm:'UpperArmR',LeftForeArm:'LowerArmL',RightForeArm:'LowerArmR',Spine:'Spine',Spine1:'Spine1',Neck:'Neck'};
   m.traverse(o=>{if(o.isBone){const k=o.name.match(/(LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftArm|RightArm|LeftForeArm|RightForeArm|Spine|Spine1|Neck)$/);if(k)B[MAP[k[1]]]=o}if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   const a=new T.Vector3(),b=new T.Vector3(),q=new T.Quaternion(),pq=new T.Quaternion();
   for(const[k,sd]of[['UpperArmL',1],['UpperArmR',-1]]){const bn=B[k],ch=B['LowerArm'+k.slice(-1)];if(!bn||!ch)continue;bn.getWorldPosition(a);ch.getWorldPosition(b);const d=b.sub(a).normalize(),tg=new T.Vector3(.22*sd,-1,.06).normalize();
    bn.getWorldQuaternion(q);q.premultiply(new T.Quaternion().setFromUnitVectors(d,tg));bn.parent.getWorldQuaternion(pq);bn.quaternion.copy(pq.invert().multiply(q));m.updateMatrixWorld(true)}
   const bb=new T.Box3().setFromObject(m,true),h=bb.max.y-bb.min.y,sc=1.8/h;m.scale.multiplyScalar(sc);m.position.y=-bb.min.y*sc;g.updateMatrixWorld(true);
   const rig={},wq=new T.Quaternion();for(const k in B){B[k].getWorldQuaternion(wq);rig[k]={b:B[k],q0:B[k].quaternion.clone(),ax:new T.Vector3(1,0,0).applyQuaternion(wq.clone().invert()).normalize()}}
-  g.userData.rig=rig;g.userData.rigS=-1;const clip=src.userData.clip;if(clip){const rest=[];m.traverse(o=>{if(o.isBone)rest.push([o,o.quaternion.clone(),o.position.clone()])});const mx=new T.AnimationMixer(m),ac=mx.clipAction(clip);ac.play();g.userData.mix=mx;g.userData.dur=clip.duration;g.userData.rest=rest}g.userData.legs=[new T.Object3D(),new T.Object3D()];return g}
+  g.userData.rig=rig;g.userData.rigS=-1;const clip=src.userData.clip;if(clip){const rest=[];m.traverse(o=>{if(o.isBone)rest.push([o,o.quaternion.clone(),o.position.clone()])});const mx=new T.AnimationMixer(m),ac=mx.clipAction(clip);ac.play();g.userData.mix=mx;g.userData.dur=clip.duration;g.userData.rest=rest}g.userData.legs=[new T.Object3D(),new T.Object3D()];paReg(g,m,key||src.userData.key||'');return g}

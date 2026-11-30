@@ -3,7 +3,7 @@
  // ---------- people inside the buildings ----------
  function pathPos(pts,u){let tot=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
   let d=clamp(u,0,1)*tot;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const k=seg[i]?clamp(d/seg[i],0,1):0,a=pts[i],b=pts[i+1];return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,ang:Math.atan2(b[0]-a[0],b[1]-a[1])}}d-=seg[i]}return{x:pts[0][0],z:pts[0][1],ang:0}}
- function putP(m,p,moving,ang){m.position.set(p.x,0,p.z);m.rotation.y=ang!=null?ang:p.ang;const rg0=!!m.userData.rig,ph=simTime*(rg0?6.5:9)+(m.userData.ph||0),sw=moving?Math.sin(ph)*.55:0,rg=walkPose(m,ph,moving);if(!rg){m.userData.legs[0].rotation.x=sw;m.userData.legs[1].rotation.x=-sw}m.position.y=moving?Math.abs(Math.sin(ph))*(rg?.02:.06):0}
+ function putP(m,p,moving,ang){m.position.set(p.x,0,p.z);m.rotation.y=ang!=null?ang:p.ang;const rg0=!!m.userData.rig,ph=simTime*(rg0?6.5:9)+(m.userData.ph||0),sw=moving?Math.sin(ph)*.55:0,rg=walkPose(m,ph,moving);if(!rg){m.userData.legs[0].rotation.x=sw;m.userData.legs[1].rotation.x=-sw}m.position.y=moving&&!(m.userData.pa&&m.userData.pa.ctl)?Math.abs(Math.sin(ph))*(rg?.02:.06):0}
  // a looping errand: walk the path there, wait, walk back, wait
  function loopP(m,pts,period,off,wait){const ph=((simTime/period)+off)%1,w=wait||.2,go=(1-2*w)/2;
   if(ph<go)putP(m,pathPos(pts,ph/go),true);else if(ph<go+w)putP(m,pathPos(pts,1),false);else if(ph<2*go+w)putP(m,pathPos([...pts].reverse(),(ph-go-w)/go),true);else putP(m,pathPos(pts,0),false)}
