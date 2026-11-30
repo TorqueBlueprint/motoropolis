@@ -31,9 +31,11 @@
  // ---------- a car for a lift: the city's own car model, re-baked into 3 meshes (body, glass, wheels) so the wheels can come off ----------
  const OFC=(()=>{
   const pix=new Map();
-  function texData(t){if(!t||!t.image)return null;const id=t.uuid;if(pix.has(id))return pix.get(id);let d=null;try{const im=t.image,w=im.width||im.videoWidth,h=im.height||im.videoHeight;if(w&&h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);d={w,h,a:x.getImageData(0,0,w,h).data,flip:t.flipY}}}catch(e){d=null}pix.set(id,d);return d}
+  function texData(t){if(!t||!t.image)return null;const id=t.uuid;if(pix.has(id))return pix.get(id);let d=null;try{const im=t.image,w=im.width||im.videoWidth,h=im.height||im.videoHeight;if(w&&h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);d={w,h,a:x.getImageData(0,0,w,h).data,flip:t.flipY};
+   // the texture's own UV transform (glTF KHR_texture_transform, e.g. quantized UVs from gltfpack): without it the samples land in one corner of the atlas
+   t.updateMatrix();const m=t.matrix.elements;if(!(m[0]===1&&m[4]===1&&!m[1]&&!m[3]&&!m[6]&&!m[7]))d.m=m.slice()}}catch(e){d=null}pix.set(id,d);return d}
   // the texel of texture data td (from texData) at vertex k's uv, as a linear colour in out
-  function texel(td,UV,k,out){let u=UV.getX(k),w=UV.getY(k);u=u-Math.floor(u);w=w-Math.floor(w);const px=Math.min(td.w-1,Math.floor(u*td.w)),py=Math.min(td.h-1,Math.floor((td.flip?1-w:w)*td.h)),ii=(py*td.w+px)*4;return out.setRGB(td.a[ii]/255,td.a[ii+1]/255,td.a[ii+2]/255,T.SRGBColorSpace)}
+  function texel(td,UV,k,out){let u=UV.getX(k),w=UV.getY(k);if(td.m){const m=td.m,u0=u;u=m[0]*u0+m[3]*w+m[6];w=m[1]*u0+m[4]*w+m[7]}u=u-Math.floor(u);w=w-Math.floor(w);const px=Math.min(td.w-1,Math.floor(u*td.w)),py=Math.min(td.h-1,Math.floor((td.flip?1-w:w)*td.h)),ii=(py*td.w+px)*4;return out.setRGB(td.a[ii]/255,td.a[ii+1]/255,td.a[ii+2]/255,T.SRGBColorSpace)}
   const glbReady=m=>!!(X&&X.cars&&m&&m.glb&&X.cars[m.glb]&&!X.cars[m.glb].lazyCar);
   // HD (cars/remake_bodies.js carHD, view3d/loader.js X.carHD): the light model is re-baked at once, the HD model replaces it when it lands.
   // HDS[key]: undefined = loading, null = no HD level (or it failed), else the HD scene
