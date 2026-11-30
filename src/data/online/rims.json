@@ -1,0 +1,10 @@
+{
+ "_doc": "Tyre sizes for Motoropolis Online (owner decision 30 Nov: a tyre set's price depends on the car's rim size). price = one tyre in TC by rim diameter (docs/ECONOMY_S1.md section 5, daily-life scale already applied); a set = 4 tyres x price x the tyre's multiplier (street 1, sport 1.6, drag radials 2.2, item_catalog.effects.tyre_mult). cars = rim diameter in inches per car model (key = glb, as in src/data/cars/drag_specs.json): estimates from each real model's usual wheel size, clamped to 15-20 (staggered set-ups use the rear). Edit here, then python3 tools/items_seed.py and copy the change into a NEW migration once the old one is applied.",
+ "price": {"15": 31, "16": 37, "17": 48, "18": 64, "19": 83, "20": 120},
+ "cars": {
+  "hothatch": 19, "gt12": 20, "v8sport": 17, "sportsaloon": 20, "sport3": 19, "saloon90": 16, "taxi": 16, "offroad": 17,
+  "coupe85": 15, "sedan98": 17, "fastback65": 15, "midv10": 19, "jgt98": 17, "awd99": 18, "rearturbo": 20, "rwd24": 18,
+  "ae86": 15, "f40": 17, "venom": 20, "amgone": 20, "p1": 20, "etype": 15, "viper": 17, "miata": 15, "svj": 20, "r32": 16,
+  "charger": 20, "challenger": 20, "urus": 20, "evo9": 18, "huracan": 20, "mach1": 15, "wrxsti": 19, "f150raptor": 17
+ }
+}

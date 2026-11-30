@@ -14,11 +14,13 @@
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
   var CAT = /*@@ITEMS@@*/null;
+  var RIMS = /*@@RIMS@@*/null;   /* src/data/online/rims.json: tyre price per rim size, rim size per car */
+  if (!RIMS || !RIMS.price) RIMS = {price: {'17': 48}, cars: {}};
   if (!CAT || !CAT.items) CAT = {slots: [], items: []};
   var BY = {};
   CAT.items.forEach(function (c) { BY[c.id] = c; });
   var SLOTS = CAT.slots;
-  var SLOT_NAMES = {intake: 'Intake', exhaust: 'Exhaust', ecu: 'ECU', turbo: 'Turbo', tyres: 'Tyres', brakes: 'Brakes',
+  var SLOT_NAMES = {intake: 'Intake', exhaust: 'Exhaust', ecu: 'ECU', turbo: 'Turbo', tyres: 'Tyres', wheels: 'Wheels', brakes: 'Brakes',
     suspension: 'Suspension', clutch: 'Clutch', gearbox: 'Gearbox', weight: 'Weight', nitrous: 'Nitrous'};
   var LOCS = {pocket: 'Pocket', fridge: 'Fridge', garage: 'Garage shelves', trunk: 'Trunk', wardrobe: 'Wardrobe'};
   var SHOPS = {market: 'Supermarket', bomba: 'Gas station shop', pecas: 'Auto Parts store'};
@@ -123,7 +125,14 @@
   function act(fn, args, okText) {
     if (busy) return Promise.resolve(null);
     busy = true; note('Working…', ''); draw();
-    return rpc(fn, args).then(function (res) {
+    var placeErr = function (e) { return /^(Go inside|Go home|Bring the car)/.test(e && e.message || ''); };
+    return rpc(fn, args).catch(function (e) {
+      /* the server reads the saved place (save_position, rate-limited): save it now and try once more */
+      var w = walk();
+      if (!placeErr(e) || !w || !w.syncPlace || !w.active()) throw e;
+      note('Checking where you are…', '');
+      return w.syncPlace().then(function () { return rpc(fn, args); });
+    }).then(function (res) {
       busy = false;
       if (res && res.balance != null) D.balance = res.balance;
       if (res && res.needs) { D.needs = res.needs; D.at = Date.now(); }
@@ -139,17 +148,17 @@
     var spend = function (n, ref) { var o = online(); if (bal() < n) throw new Error('Not enough TC: this costs ' + n + ' TC and you have ' + bal() + ' TC.'); if (o && o.mockSpend) o.mockSpend(n, ref); };
     var nid = 1, id = function () { return 'm' + (nid++); };
     var S = {needs: {food: 62, drink: 31, boost: 0, boost_until: null}, storage: {pocket: 4, fridge: 12, garage: 20, wardrobe: 30, trunk: 6, shelves: 0},
-      items: [], cars: [{id: 'car1', glb: 'wrxsti', usage: {km: 412, runs: 37, oil_km_left: 640}, parts: {}}]};
+      items: [], cars: [{id: 'car1', glb: 'wrxsti', rim: 19, usage: {km: 412, runs: 37, oil_km_left: 640}, parts: {}}]};
     var add0 = function (item_id, qty, loc, car, cond, uses) {
       var r = {id: id(), item_id: item_id, qty: qty, uses: uses != null ? uses : (BY[item_id].uses || 1), location: loc, car_id: car || null, condition: cond == null ? 100 : cond};
       S.items.push(r); return r;
     };
     add0('sandwich', 1, 'pocket'); add0('water', 2, 'pocket');
     add0('cola', 3, 'fridge'); add0('pizza', 1, 'fridge', null, 100, 2); add0('ready_meal', 2, 'fridge'); add0('fruit', 4, 'fridge');
-    add0('toolbox', 1, 'garage'); add0('intake_cai', 1, 'garage'); add0('tyres_sport', 1, 'garage'); add0('service_kit', 2, 'garage'); add0('engine_oil', 1, 'garage');
+    add0('toolbox', 1, 'garage'); add0('intake_cai', 1, 'garage'); add0('tyres_sport', 1, 'garage').size = 19; add0('service_kit', 2, 'garage'); add0('engine_oil', 1, 'garage');
     add0('energy_drink', 2, 'trunk', 'car1');
     [['exhaust_catback', 88], ['ecu_stage1', 34], ['tyres_street', 61], ['battery_light', 95]].forEach(function (p) {
-      var r = add0(p[0], 1, 'installed', 'car1', p[1]); S.cars[0].parts[BY[p[0]].slot] = r.id;
+      var r = add0(p[0], 1, 'installed', 'car1', p[1]); S.cars[0].parts[BY[p[0]].slot] = r.id; if (BY[p[0]].slot === 'tyres') r.size = 19;
     });
     var json = function () {
       var n = S.needs, b = n.boost_until && n.boost_until > Date.now() ? n.boost : 0, lo = Math.min(n.food, n.drink);
@@ -190,8 +199,18 @@
         if (!c || c.on_sale === false) throw new Error('That item is not for sale.');
         if (q < 1 || q > 10) throw new Error('Buy 1 to 10 at a time.');
         if (a.p_dest === 'trunk') car(a.p_car);
-        var snap = JSON.stringify(S.items);
+        var snap = JSON.stringify(S.items), price = c.price;
         try {
+          if (c.slot === 'tyres') {
+            if (!a.p_for_car) throw new Error('Pick the car the tyres are for (sets come in its rim size).');
+            var fc = car(a.p_for_car), rim = rimOf(fc); price = tyreSet(c, rim);
+            for (var k = 0; k < q; k++) {
+              if (used(a.p_dest, a.p_car) >= cap(a.p_dest, a.p_car)) throw new Error('No room in your ' + (LOCS[a.p_dest] || a.p_dest).toLowerCase() + '.');
+              add0(c.id, 1, a.p_dest, a.p_car).size = rim;
+            }
+            spend(price * q, 'item:' + c.id + 'x' + q);
+            return {item: c.id, qty: q, paid: price * q, balance: bal(), rim: rim};
+          }
           if (c.effects && c.effects.grant) Object.keys(c.effects.grant).forEach(function (k) { add(k, c.effects.grant[k] * q, a.p_dest, a.p_car); });
           else add(a.p_item, q, a.p_dest, a.p_car);
           spend(c.price * q, 'item:' + c.id + 'x' + q);
@@ -230,6 +249,7 @@
         var r = get(a.p_item), c = BY[r.item_id];
         if (c.kind !== 'part') throw new Error(c.name + ' is not a car part.');
         if (c.fit !== 'diy') throw new Error(c.name + ' has to be fitted by a mechanic at the Repair Shop.');
+        if (c.slot === 'tyres' && r.size !== rimOf(cr)) throw new Error('These tyres are R' + (r.size || '?') + ' and this car needs R' + rimOf(cr) + '.');
         var old = cr.parts[c.slot];
         if (old) { var o = get(old); o.location = r.location; o.car_id = r.location === 'trunk' ? cr.id : null; }
         r.location = 'installed'; r.car_id = cr.id; cr.parts[c.slot] = r.id; return tune(cr.id);
@@ -273,7 +293,10 @@
       _state: S
     };
   })();
-  function repairCost(c) { return Math.ceil(c.price * .3 + Math.max(c.labour_h || 0, .5) * 90); }
+  /* tyres: a set is made for one rim size; price = 4 x one tyre of that size x the tyre's multiplier */
+  function rimOf(car) { return car && car.rim ? +car.rim : (car && RIMS.cars[car.glb]) || 17; }
+  function tyreSet(c, rim) { return Math.round(4 * (RIMS.price[String(rim)] || RIMS.price['17'] || 48) * ((c.effects && c.effects.tyre_mult) || 1)); }
+  function repairCost(c) { return Math.ceil(c.price * .3 + Math.max(c.labour_h || 0, .25) * 90); }
 
   // ------------------------------------------------------------------ text
   function effText(c) {
@@ -441,7 +464,7 @@
       var c = BY[it.item_id] || {name: it.item_id, kind: 'tool'}, cell = el('div', 'iv-cell');
       var top = el('div', 'iv-ctop'); top.append(icon(c));
       var tx = el('div', 'iv-ctx'); tx.append(el('b', null, c.name));
-      var sub = (it.qty > 1 ? '× ' + it.qty : '') + (c.uses > 1 && c.kind === 'food' ? (it.qty > 1 ? ' · ' : '') + it.uses + ' of ' + c.uses + ' portions left' : '');
+      var sub = (it.size ? 'R' + it.size + ' · ' : '') + (it.qty > 1 ? '× ' + it.qty : '') + (c.uses > 1 && c.kind === 'food' ? (it.qty > 1 ? ' · ' : '') + it.uses + ' of ' + c.uses + ' portions left' : '');
       if (sub) tx.append(el('small', null, sub));
       tx.append(el('small', 'iv-eff', effText(c)));
       top.append(tx); cell.append(top);
@@ -455,6 +478,7 @@
       if (c.kind === 'part' && c.fit === 'diy' && home && (loc === 'garage' || loc === 'trunk')) {
         D.cars.forEach(function (cr, i) {
           if (loc === 'trunk' && it.car_id !== cr.id) return;
+          if (c.slot === 'tyres' && it.size !== rimOf(cr)) return;
           acts.append(btn('iv-b iv-go', D.cars.length > 1 ? 'Fit to car ' + (i + 1) : 'Fit to car', function () { fit(it, cr); }, busy));
         });
       }
@@ -554,7 +578,7 @@
   }
 
   // ------------------------------------------------------------------ shops
-  var buyQty = {};
+  var buyQty = {}, buyFor = {};
   function destsFor(c) {
     var d = [], food = c.kind === 'food' || c.kind === 'drink';
     if (food) d.push(['pocket', null, 'Pocket']);
@@ -577,7 +601,10 @@
       items.forEach(function (c) {
         var row = el('div', 'iv-row iv-shoprow' + (c.on_sale === false ? ' off' : ''));
         var tx = el('div', 'iv-ctx'); tx.append(el('b', null, c.name), el('small', 'iv-eff', effText(c)));
-        var price = el('span', 'iv-price', tc(c.price));
+        var tyre = c.slot === 'tyres', fi = Math.min(buyFor[c.id] || 0, Math.max(0, D.cars.length - 1)), forCar = tyre ? D.cars[fi] : null;
+        var unit = tyre && forCar ? tyreSet(c, rimOf(forCar)) : c.price;
+        var price = el('span', 'iv-price', (tyre && !forCar ? 'from ' : '') + tc(unit));
+        if (tyre) row.classList.add('iv-wide');
         row.append(icon(c), tx, price);
         if (c.on_sale === false) { row.append(el('span', 'iv-stock', 'Mechanic fit · ' + c.labour_h + ' h · after launch')); sec.append(row); return; }
         var ctl = el('div', 'iv-buy'), q = buyQty[c.id] || 1, dests = destsFor(c);
@@ -586,12 +613,20 @@
         var plus = btn('iv-b iv-sq', '+', function () { buyQty[c.id] = Math.min(10, q + 1); draw(); }, q >= 10 || busy); plus.setAttribute('aria-label', 'One more');
         var sel = el('select', 'iv-sel'); sel.setAttribute('aria-label', 'Where it goes');
         dests.forEach(function (d, i) { sel.append(new Option(d[2], String(i))); });
-        var b = btn('iv-b iv-go', 'Buy · ' + tc(c.price * q), function () {
+        var fsel = null;
+        if (tyre) {
+          fsel = el('select', 'iv-sel iv-for'); fsel.setAttribute('aria-label', 'Which car the tyres are for');
+          D.cars.forEach(function (cr, i) { fsel.append(new Option('For ' + carName(cr.glb).split(' ').slice(0, 3).join(' ') + ' · R' + rimOf(cr), String(i))); });
+          fsel.value = String(fi);
+          fsel.addEventListener('change', function () { buyFor[c.id] = +fsel.value; draw(); });
+        }
+        var b = btn('iv-b iv-go', 'Buy · ' + tc(unit * q), function () {
           var d = dests[+sel.value]; if (!d) return;
-          act('buy_item', {p_item: c.id, p_qty: q, p_dest: d[0], p_car: d[1]}, function (r) { return 'Bought ' + (q > 1 ? q + ' × ' : '') + c.name + ' for ' + tc(r && r.paid) + ' → ' + d[2].replace(' (take home)', '').toLowerCase() + '.'; });
-        }, busy || !dests.length);
+          act('buy_item', {p_item: c.id, p_qty: q, p_dest: d[0], p_car: d[1], p_for_car: forCar ? forCar.id : null}, function (r) { return 'Bought ' + (q > 1 ? q + ' × ' : '') + c.name + ' for ' + tc(r && r.paid) + ' → ' + d[2].replace(' (take home)', '').toLowerCase() + '.'; });
+        }, busy || !dests.length || (tyre && !forCar));
         if (!dests.length) { sel.disabled = true; sel.append(new Option(c.kind === 'part' || c.kind === 'tool' ? 'Needs a garage or a car' : 'No room', '')); }
-        ctl.append(minus, qn, plus, sel, b); row.append(ctl);
+        if (tyre && !forCar) { row.append(el('span', 'iv-stock', 'Tyres are sized for a car: buy a car first')); sec.append(row); return; }
+        ctl.append(minus, qn, plus); if (fsel) ctl.append(fsel); ctl.append(sel, b); row.append(ctl);
         sec.append(row);
       });
     });
@@ -677,6 +712,8 @@
     '.iv-row .iv-cond{flex:0 0 110px}',
     '.iv-shoprow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;flex-wrap:nowrap}',
     '.iv-shoprow .iv-sel{width:150px}',
+    '.iv-shoprow.iv-wide .iv-buy{grid-column:2/-1;justify-content:flex-end}',
+    '.iv-shoprow .iv-for{width:auto;max-width:260px}',
     '.iv-shoprow.off{opacity:.62}',
     '.iv-price{font:700 15px/1 var(--mono,monospace);color:#ffd34d;white-space:nowrap}',
     '.iv-buy{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto}',

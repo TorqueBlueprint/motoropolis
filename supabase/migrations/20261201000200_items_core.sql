@@ -11,7 +11,9 @@
 --    then ALTER it (add columns) rather than CREATE it, or use "create table if not exists".
 --  * Homes (wip-econ): this file keeps the storage sizes in public.player_storage. When a player rents or buys a home,
 --    wip-econ calls public.items_set_home(user, fridge, garage, wardrobe) (service role / its own SECURITY DEFINER code).
---    Doc section 2: no home = pocket only; rented room = fridge 6, no garage; a home with a garage = fridge 12, garage 20.
+--    Owner (30 Nov): every player starts in a basic rented room WITH a small garage and fridge; wip-econ creates it and
+--    calls items_set_home(uid, 6, 10, 10) (fridge 6, garage 10, wardrobe 10) unless it decides other sizes. No home row
+--    yet = pocket only. Bigger homes: e.g. fridge 12, garage 20, wardrobe 30.
 --  * Shifts: the Food/Drink gate (< 10 = no shift) and the per-shift cost (-15 food, -20 drink) run in a BEFORE INSERT
 --    trigger on public.salary_claims, so they work with today's claim_salary() and with any rewrite of it that still
 --    inserts the day's salary_claims row. A future start_shift() can call public.needs_shift_gate(uid, apply) directly.
@@ -60,7 +62,7 @@ create table public.item_catalog (
   id text primary key check (id ~ '^[a-z0-9_]{2,32}$'),
   name text not null,
   kind text not null check (kind in ('food','drink','part','tool','clothing','furniture','collectible')),
-  slot text check (slot is null or slot in ('intake','exhaust','ecu','turbo','tyres','brakes','suspension','clutch','gearbox','weight','nitrous')),
+  slot text check (slot is null or slot in ('intake','exhaust','ecu','turbo','tyres','brakes','suspension','clutch','gearbox','wheels','weight','nitrous')),
   fit text check (fit is null or fit in ('diy','mechanic')),
   labour_h numeric(4,1) not null default 0 check (labour_h >= 0),
   stack int not null default 1 check (stack between 1 and 10),
@@ -81,7 +83,14 @@ create table public.item_car_specs (
   glb text primary key,
   asp text not null check (asp in ('T','S','NA')),
   hp int not null,
-  kg int not null
+  kg int not null,
+  rim int not null default 17 check (rim between 15 and 20)   -- wheel diameter in inches (src/data/online/rims.json)
+);
+
+-- one tyre in TC by rim diameter (ECONOMY_S1 section 5); a tyre set = 4 x this x the tyre's effects.tyre_mult
+create table public.item_rims (
+  rim int primary key check (rim between 15 and 20),
+  tyre_tc int not null check (tyre_tc > 0)
 );
 
 create table public.player_storage (
@@ -102,6 +111,7 @@ create table public.items (
   location text not null check (location in ('pocket','fridge','garage','trunk','wardrobe','installed','market')),
   car_id uuid references public.player_cars(id) on delete cascade,  -- trunk / installed only
   condition numeric(5,2) not null default 100 check (condition between 0 and 100),
+  size int check (size is null or size between 15 and 20),          -- tyres: the rim size the set is made for
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((location in ('trunk','installed')) = (car_id is not null))
@@ -112,7 +122,7 @@ create index items_car_idx on public.items (car_id) where car_id is not null;
 -- one part per car slot; the part's condition lives on its items row (so it keeps it when removed)
 create table public.car_parts (
   car_id uuid not null references public.player_cars(id) on delete cascade,
-  slot text not null check (slot in ('intake','exhaust','ecu','turbo','tyres','brakes','suspension','clutch','gearbox','weight','nitrous')),
+  slot text not null check (slot in ('intake','exhaust','ecu','turbo','tyres','brakes','suspension','clutch','gearbox','wheels','weight','nitrous')),
   item uuid not null unique references public.items(id) on delete cascade,
   fitted_at timestamptz not null default now(),
   primary key (car_id, slot)
@@ -165,6 +175,7 @@ create trigger item_ledger_no_truncate before truncate on public.item_ledger for
 -- ------------------------------------------------------------------------------------------------ RLS (read own rows only)
 alter table public.item_catalog enable row level security;
 alter table public.item_car_specs enable row level security;
+alter table public.item_rims enable row level security;
 alter table public.player_storage enable row level security;
 alter table public.items enable row level security;
 alter table public.car_parts enable row level security;
@@ -174,6 +185,7 @@ alter table public.item_ledger enable row level security;
 
 create policy item_catalog_read on public.item_catalog for select to anon, authenticated using (true);
 create policy item_car_specs_read on public.item_car_specs for select to anon, authenticated using (true);
+create policy item_rims_read on public.item_rims for select to anon, authenticated using (true);
 create policy player_storage_own on public.player_storage for select to authenticated using (user_id = (select auth.uid()));
 create policy items_own on public.items for select to authenticated using (owner = (select auth.uid()));
 create policy player_needs_own on public.player_needs for select to authenticated using (user_id = (select auth.uid()));
@@ -183,9 +195,9 @@ create policy car_parts_own on public.car_parts for select to authenticated
 create policy car_usage_own on public.car_usage for select to authenticated
   using (exists (select 1 from public.player_cars c where c.id = car_id and c.owner = (select auth.uid())));
 
-revoke all on public.item_catalog, public.item_car_specs, public.player_storage, public.items, public.car_parts,
+revoke all on public.item_catalog, public.item_car_specs, public.item_rims, public.player_storage, public.items, public.car_parts,
   public.car_usage, public.player_needs, public.item_ledger from anon, authenticated;
-grant select on public.item_catalog, public.item_car_specs to anon, authenticated;
+grant select on public.item_catalog, public.item_car_specs, public.item_rims to anon, authenticated;
 grant select on public.player_storage, public.items, public.car_parts, public.car_usage, public.player_needs, public.item_ledger to authenticated;
 revoke all on sequence public.item_ledger_id_seq from anon, authenticated;
 
@@ -333,6 +345,24 @@ language sql immutable set search_path = '' as $$
   select case when p_cond >= 40 then 1 when p_cond <= 0 then 0 else p_cond / 40 end;
 $$;
 
+-- Where the player is (owner decision): shop purchases only inside that shop, fridge / garage / wardrobe and DIY car work
+-- only at home, NPC repairs only at the Repair Shop. The place is the interior saved by save_position (player_state.place).
+-- Positions are saved on entering a building but afterwards only on movement (and at most one write per 5 s), so the
+-- saved place counts when it was saved in the last 30 s, or while the player is still online (a needs heartbeat or
+-- position save in the last 90 s: the last saved place is still where they stand).
+create function public.items_place(uid uuid, p_places text[], p_msg text) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare pl text; pu timestamptz; oa timestamptz;
+begin
+  select s.place, s.updated_at into pl, pu from public.player_state s where s.user_id = uid;
+  select n.online_at into oa from public.player_needs n where n.user_id = uid;
+  if pl is not null and pl = any(p_places)
+     and (pu > now() - interval '30 seconds' or oa > now() - interval '90 seconds') then
+    return;
+  end if;
+  raise exception '%', p_msg;
+end $$;
+
 -- ------------------------------------------------------------------------------------------------ needs
 -- credit up to p_cap seconds of online time since the last credit (never more than real time, never offline time)
 create function public.needs_accrue(uid uuid, p_cap int) returns void
@@ -399,6 +429,11 @@ language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.player_storage (user_id) values (uid) on conflict (user_id) do nothing;
   insert into public.player_needs (user_id) values (uid) on conflict (user_id) do nothing;
+  -- wip-econ (homes): when its migrations ran first, size the storage from the player's home now (starter room:
+  -- fridge 6, garage 10, wardrobe 10); otherwise wip-econ calls items_set_home itself on every home change
+  if to_regprocedure('public.home_sync_storage(uuid)') is not null then
+    execute 'select public.home_sync_storage($1)' using uid;
+  end if;
   if exists (select 1 from public.item_ledger where user_id = uid and action = 'grant' and note = 'starter') then return; end if;
   if not exists (select 1 from public.item_catalog where id = 'sandwich') or not exists (select 1 from public.item_catalog where id = 'water') then return; end if;
   perform public.items_add(uid, 'sandwich', 1, 'pocket', null);
@@ -480,9 +515,10 @@ begin
     'storage', jsonb_build_object('pocket', 4, 'fridge', s.fridge, 'garage', case when s.garage > 0 then s.garage + s.garage_bonus else 0 end,
       'wardrobe', s.wardrobe, 'trunk', 6, 'shelves', s.garage_bonus / 10),
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'item_id', i.item_id, 'qty', i.qty, 'uses', i.uses,
-      'location', i.location, 'car_id', i.car_id, 'condition', i.condition) order by i.location, i.created_at)
+      'location', i.location, 'car_id', i.car_id, 'condition', i.condition, 'size', i.size) order by i.location, i.created_at)
       from public.items i where i.owner = uid), '[]'::jsonb),
     'cars', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'glb', c.glb,
+      'rim', coalesce((select cs.rim from public.item_car_specs cs where cs.glb = c.glb), 17),
       'usage', (select jsonb_build_object('km', u.km, 'runs', u.runs, 'oil_km_left', u.oil_km_left) from public.car_usage u where u.car_id = c.id),
       'parts', coalesce((select jsonb_object_agg(p.slot, p.item) from public.car_parts p where p.car_id = c.id), '{}'::jsonb)) order by c.created_at)
       from public.player_cars c where c.owner = uid), '[]'::jsonb));
@@ -499,32 +535,49 @@ begin
   return public.needs_json(uid);
 end $$;
 
-create function public.buy_item(p_item text, p_qty int default 1, p_dest text default 'pocket', p_car uuid default null) returns jsonb
+-- p_for_car: tyres only, the car the set is sized for (price by its rim size)
+create function public.buy_item(p_item text, p_qty int default 1, p_dest text default 'pocket', p_car uuid default null, p_for_car uuid default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := public.items_me();
   c public.item_catalog;
   q int := coalesce(p_qty, 1);
-  total bigint; bal bigint; g record;
+  total bigint; bal bigint; g record; v_rim int; k int;
 begin
   perform public.items_rate(uid);
   select * into c from public.item_catalog where id = p_item;
   if not found or not c.on_sale or cardinality(c.shop) = 0 then raise exception 'That item is not for sale.'; end if;
+  perform public.items_place(uid, c.shop, 'Go inside the ' || (select string_agg(case x when 'market' then 'Supermarket'
+    when 'bomba' then 'gas station shop' when 'pecas' then 'Auto Parts store' when 'oficina' then 'Repair Shop' else x end, ' or the ')
+    from unnest(c.shop) as u(x)) || ' to buy ' || c.name || '.');
   if q < 1 or q > 10 then raise exception 'Buy 1 to 10 at a time.'; end if;
   if p_dest not in ('pocket','fridge','garage','trunk','wardrobe') then raise exception 'Pick where it goes.'; end if;
   if p_dest = 'trunk' then perform public.items_car(uid, p_car); elsif p_car is not null then raise exception 'Only the trunk belongs to a car.'; end if;
-  if c.effects ? 'grant' then
+  total := c.price_tc::bigint * q;
+  if c.slot = 'tyres' then
+    -- a tyre set is made for one rim size: 4 x the tyre price for that size x the tyre's multiplier
+    if p_for_car is null then raise exception 'Pick the car the tyres are for (sets come in its rim size).'; end if;
+    perform public.items_car(uid, p_for_car);
+    select coalesce(s.rim, 17) into v_rim from public.player_cars pc left join public.item_car_specs s on s.glb = pc.glb where pc.id = p_for_car;
+    total := q * round(4 * (select r.tyre_tc from public.item_rims r where r.rim = v_rim) * coalesce((c.effects->>'tyre_mult')::numeric, 1))::bigint;
+    if not public.items_loc_ok(c.kind, p_dest) then raise exception '% can''t go in your %.', c.name, public.items_loc_name(p_dest); end if;
+    for k in 1..q loop
+      if public.items_used(uid, p_dest, p_car) >= public.items_cap(uid, p_dest, p_car) then
+        raise exception 'No room in your % (% slots).', public.items_loc_name(p_dest), public.items_cap(uid, p_dest, p_car);
+      end if;
+      insert into public.items (owner, item_id, qty, uses, location, car_id, size) values (uid, p_item, 1, 1, p_dest, p_car, v_rim);
+    end loop;
+  elsif c.effects ? 'grant' then
     for g in select key, value::int as n from jsonb_each_text(c.effects->'grant') loop
       perform public.items_add(uid, g.key, g.n * q, p_dest, p_car);
     end loop;
   else
     perform public.items_add(uid, p_item, q, p_dest, p_car);
   end if;
-  total := c.price_tc::bigint * q;
   bal := public.items_pay(uid, total, 'purchase_item', 'item:' || p_item || 'x' || q);
-  insert into public.item_ledger (user_id, item_id, qty, action, to_loc, car_id, tc)
-  values (uid, p_item, q, 'buy', p_dest, p_car, -total);
-  return jsonb_build_object('item', p_item, 'qty', q, 'paid', total, 'balance', bal);
+  insert into public.item_ledger (user_id, item_id, qty, action, to_loc, car_id, tc, note)
+  values (uid, p_item, q, 'buy', p_dest, p_car, -total, case when v_rim is not null then 'R' || v_rim end);
+  return jsonb_build_object('item', p_item, 'qty', q, 'paid', total, 'balance', bal, 'rim', v_rim);
 end $$;
 
 create function public.move_item(p_item uuid, p_to text, p_car uuid default null, p_qty int default null) returns jsonb
@@ -540,6 +593,9 @@ begin
   if p_to not in ('pocket','fridge','garage','trunk','wardrobe') then raise exception 'You can''t put it there.'; end if;
   if p_to = 'trunk' then perform public.items_car(uid, p_car); elsif p_car is not null then raise exception 'Only the trunk belongs to a car.'; end if;
   if p_to = i.location and p_car is not distinct from i.car_id then raise exception 'It is already there.'; end if;
+  if i.location in ('fridge','garage','wardrobe') or p_to in ('fridge','garage','wardrobe') then
+    perform public.items_place(uid, array['home'], 'Go home to use your fridge, garage or wardrobe.');
+  end if;
   select * into c from public.item_catalog where id = i.item_id;
   n := coalesce(p_qty, i.qty);
   if n < 1 or n > i.qty then raise exception 'Wrong amount.'; end if;
@@ -574,6 +630,7 @@ begin
   if c.kind in ('food','drink') then
     if i.location not in ('pocket','trunk','fridge') then raise exception 'Take it out first.'; end if;
     if e ? 'home' and i.location <> 'fridge' then raise exception 'A ready meal needs a microwave: have it at home, from your fridge.'; end if;
+    if i.location = 'fridge' then perform public.items_place(uid, array['home'], 'Go home to eat or drink from your fridge.'); end if;
     perform public.needs_accrue(uid, 0);
     update public.player_needs
        set food = least(100, food + coalesce((e->>'food')::numeric, 0)),
@@ -585,6 +642,7 @@ begin
   elsif e ? 'garage_slots' then
     select * into s from public.player_storage where user_id = uid;
     if i.location <> 'garage' or s.garage = 0 then raise exception 'Put the shelf up in your home garage.'; end if;
+    perform public.items_place(uid, array['home'], 'Go home to put the shelf up in your garage.');
     if s.garage_bonus + (e->>'garage_slots')::int > 40 then raise exception 'Your garage has room for 4 extra shelves at most.'; end if;
     update public.player_storage set garage_bonus = garage_bonus + (e->>'garage_slots')::int, updated_at = now() where user_id = uid;
   else
@@ -608,6 +666,7 @@ begin
   if (select garage from public.player_storage where user_id = uid) = 0 then
     raise exception 'You need a home with a garage to fit parts yourself.';
   end if;
+  perform public.items_place(uid, array['home'], 'Go home: parts are fitted in your home garage.');
   if not exists (select 1 from public.items where owner = uid and item_id = 'toolbox' and location in ('garage','trunk')) then
     raise exception 'You need a basic toolbox (Auto Parts store) in your garage or trunk.';
   end if;
@@ -622,6 +681,10 @@ begin
   select asp into a from public.item_car_specs where glb = g; a := coalesce(a, 'NA');
   if c.fits = 'turbo' and a <> 'T' then raise exception '% only fits turbo cars.', c.name; end if;
   if c.fits = 'na' and a <> 'NA' then raise exception '% only fits naturally aspirated cars.', c.name; end if;
+  if c.slot = 'tyres' and i.size is distinct from coalesce((select s.rim from public.item_car_specs s where s.glb = g), 17) then
+    raise exception 'These tyres are R% and this car needs R%.', coalesce(i.size::text, '?'),
+      coalesce((select s.rim from public.item_car_specs s where s.glb = g), 17);
+  end if;
   if c.effects ? 'needs' and exists (select 1 from jsonb_array_elements_text(c.effects->'needs') x(sl)
        where not exists (select 1 from public.car_parts p where p.car_id = p_car and p.slot = x.sl)) then
     raise exception '% needs an upgraded intake and exhaust fitted first.', c.name;
@@ -657,6 +720,7 @@ begin
   if (select garage from public.player_storage where user_id = uid) = 0 then
     raise exception 'You need a home with a garage to work on your car.';
   end if;
+  perform public.items_place(uid, array['home'], 'Go home: parts are taken off in your home garage.');
   if not exists (select 1 from public.items where owner = uid and item_id = 'toolbox' and location in ('garage','trunk')) then
     raise exception 'You need a basic toolbox (Auto Parts store) in your garage or trunk.';
   end if;
@@ -685,6 +749,7 @@ begin
   perform public.items_rate(uid);
   perform public.items_car(uid, p_car);
   if (select garage from public.player_storage where user_id = uid) = 0 then raise exception 'Do this in your home garage.'; end if;
+  perform public.items_place(uid, array['home'], 'Go home: car care is done in your home garage.');
   select * into i from public.items where id = p_item and owner = uid for update;
   if not found then raise exception 'Item not found.'; end if;
   if not (i.location = 'garage' or (i.location = 'trunk' and i.car_id = p_car)) then raise exception 'Put it on your garage shelves first.'; end if;
@@ -715,7 +780,7 @@ begin
 end $$;
 
 -- Repair Shop, NPC mechanic (phase 1 fallback; phase 2 work orders let a player mechanic do it): a fitted part back to
--- 100% for 30% of its price + labour (its labour hours, at least 0.5 h) at 90 TC/h. Tyres can't be repaired.
+-- 100% for 30% of its price + labour (its labour hours, at least 0.25 h) at 90 TC/h. Tyres can't be repaired.
 create function public.repair_part_npc(p_car uuid, p_slot text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -724,13 +789,14 @@ declare
 begin
   perform public.items_rate(uid);
   perform public.items_car(uid, p_car);
+  perform public.items_place(uid, array['oficina'], 'Bring the car to the Repair Shop for repairs.');
   select p.item into pid from public.car_parts p where p.car_id = p_car and p.slot = p_slot;
   if pid is null then raise exception 'That slot has the stock part (stock parts don''t wear).'; end if;
   select * into i from public.items where id = pid for update;
   select * into c from public.item_catalog where id = i.item_id;
   if c.slot = 'tyres' then raise exception 'Tyres can''t be repaired, only replaced.'; end if;
   if i.condition >= 100 then raise exception '% is already at 100%%.', c.name; end if;
-  cost := ceil(c.price_tc * 0.3 + greatest(c.labour_h, 0.5) * 90);
+  cost := ceil(c.price_tc * 0.3 + greatest(c.labour_h, 0.25) * 90);
   bal := public.items_pay(uid, cost, 'service', 'repair:' || c.id);
   update public.items set condition = 100, updated_at = now() where id = pid;
   insert into public.item_ledger (user_id, item, item_id, qty, action, car_id, tc, note)
@@ -785,13 +851,13 @@ revoke all on function public.items_me(), public.items_rate(uuid), public.items_
   public.items_take_one(uuid), public.items_pay(uuid, bigint, text, text), public.items_car(uuid, uuid), public.items_cond_k(numeric),
   public.needs_accrue(uuid, int), public.needs_json(uuid), public.needs_shift_gate(uuid, boolean), public.items_salary_gate(),
   public.items_position_tick(), public.items_starter(uuid), public.items_new_profile(), public.items_car_gone(),
-  public.items_set_home(uuid, int, int, int)
+  public.items_set_home(uuid, int, int, int), public.items_place(uuid, text[], text)
   from public, anon, authenticated;
-revoke all on function public.car_tune(uuid), public.my_items(), public.tick_needs(), public.buy_item(text, int, text, uuid),
+revoke all on function public.car_tune(uuid), public.my_items(), public.tick_needs(), public.buy_item(text, int, text, uuid, uuid),
   public.move_item(uuid, text, uuid, int), public.consume_item(uuid), public.fit_part_diy(uuid, uuid), public.remove_part(uuid, text),
   public.use_on_car(uuid, uuid, text), public.repair_part_npc(uuid, text), public.record_drive(uuid, real, int, int)
   from public, anon;
-grant execute on function public.car_tune(uuid), public.my_items(), public.tick_needs(), public.buy_item(text, int, text, uuid),
+grant execute on function public.car_tune(uuid), public.my_items(), public.tick_needs(), public.buy_item(text, int, text, uuid, uuid),
   public.move_item(uuid, text, uuid, int), public.consume_item(uuid), public.fit_part_diy(uuid, uuid), public.remove_part(uuid, text),
   public.use_on_car(uuid, uuid, text), public.repair_part_npc(uuid, text), public.record_drive(uuid, real, int, int)
   to authenticated;

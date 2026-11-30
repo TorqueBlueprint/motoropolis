@@ -10784,6 +10784,14 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
        is open (hold), the toast, and whether input is paused */
     where: function () { return FP.on ? inside : null; }, hold: hold, toast: function (t) { if (ui.toast) toast(t); },
     paused: function () { return !!(FP.paused || FP.held); },
+    /* the server checks the saved place for shop / home actions: save the current place as soon as the server's 5 s
+       rate limit allows; resolves with true once sent */
+    syncPlace: function () {
+      return new Promise(function (res) {
+        var wait = Math.max(0, 5300 - (Date.now() - lastSaveAt));
+        setTimeout(function () { if (!FP.on) { res(false); return; } lastSaved = ''; save(true); setTimeout(function () { res(true); }, 700); }, wait);
+      });
+    },
     // test hooks (?mock=1 on localhost): teleport, enter, state
     _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
       enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, scale: function () { return {k: +SC.k.toFixed(3), src: SC.src, auto: SC.auto == null ? null : +SC.auto.toFixed(3), ppl: SC.ppl, eye: +EYE.toFixed(2)}; }, setScale: setScale, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
@@ -10805,12 +10813,14 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   var SB_URL = 'https://bxjitnmvmjbampgyrsxf.supabase.co';
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
-  var CAT = {"_doc":"Motoropolis Online item catalogue, Season 1 starter list (docs/ONLINE_ITEMS.md section 3.1). Source of truth for the seed migration (tools/items_seed.py writes supabase/migrations/20261201000201_items_catalog.sql) and inlined into online/index.html by tools/build_online.py for the shop and inventory screens. The server table item_catalog decides prices. kind: food, drink, part, tool, clothing, furniture, collectible. slot (parts): intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous. fit: diy (anyone, home garage + toolbox) or mechanic (Repair Shop, phase 2). fits: any, turbo (turbo cars only), na (naturally aspirated only). shop: market (Supermarket), bomba (gas station shop), pecas (Auto Parts). on_sale false = shown in the shop but not sold yet (mechanic parts wait for the phase 2 work orders). uses = portions per unit (pizza) or nitrous shots. wear = wear multiplier (tyres 3x, drag radials 5x). Effects: food / drink / energy = bar points; power = +fraction; power_turbo / power_na = +fraction by aspiration (supercharged counts as turbo); power_extra = +fraction on top (needs intake and exhaust fitted); kg = kerb mass change; grip = tyre grip multiplier; shift = shift-time multiplier; stop = braking distance multiplier; corner = cornering grip multiplier; nitrous = +fraction power for nitrous_s seconds per shot; grant = buying gives these items instead; garage_slots, oil_km, service, refill = tool uses.","slots":["intake","exhaust","ecu","turbo","tyres","brakes","suspension","clutch","gearbox","weight","nitrous"],"items":[{"id":"water","name":"Water bottle 0.5 L / 17 oz","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":25}},{"id":"water_6","name":"Pack of 6 water bottles","kind":"drink","stack":1,"price":4,"shop":["market"],"effects":{"grant":{"water":6}}},{"id":"cola","name":"Cola can 330 ml / 11 oz","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":20,"energy":5}},{"id":"coffee","name":"Coffee","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":10,"energy":15}},{"id":"energy_drink","name":"Energy drink","kind":"drink","stack":10,"price":2,"shop":["market","bomba"],"effects":{"drink":15,"energy":25}},{"id":"sandwich","name":"Sandwich","kind":"food","stack":10,"price":3,"shop":["market","bomba"],"effects":{"food":30}},{"id":"burger_meal","name":"Burger meal","kind":"food","stack":10,"price":5,"shop":["market","bomba"],"effects":{"food":55,"drink":15}},{"id":"pizza","name":"Pizza (whole, 4 portions)","kind":"food","stack":1,"uses":4,"price":8,"shop":["market"],"effects":{"food":35}},{"id":"fruit","name":"Fruit","kind":"food","stack":10,"price":1,"shop":["market"],"effects":{"food":15,"drink":5}},{"id":"ready_meal","name":"Ready meal (microwave)","kind":"food","stack":10,"price":4,"shop":["market"],"effects":{"food":60,"home":1}},{"id":"intake_cai","name":"Cold-air intake","kind":"part","slot":"intake","fit":"diy","price":45,"shop":["pecas"],"effects":{"power":0.02}},{"id":"exhaust_catback","name":"Cat-back exhaust","kind":"part","slot":"exhaust","fit":"diy","price":120,"shop":["pecas"],"effects":{"power":0.03,"loud":1}},{"id":"ecu_stage1","name":"ECU tune stage 1","kind":"part","slot":"ecu","fit":"diy","price":70,"shop":["pecas"],"effects":{"power_turbo":0.08,"power_na":0.03}},{"id":"wheels_light","name":"Lightweight wheels","kind":"part","slot":"weight","fit":"diy","price":180,"shop":["pecas"],"effects":{"kg":-15}},{"id":"tyres_street","name":"Street tyres (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":190,"wear":3,"shop":["pecas"],"effects":{"grip":1.0}},{"id":"tyres_sport","name":"Sport tyres (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":300,"wear":3,"shop":["pecas"],"effects":{"grip":1.08}},{"id":"tyres_drag","name":"Drag radials (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":420,"wear":5,"shop":["pecas"],"effects":{"grip":1.2,"corner":0.92}},{"id":"brake_pads","name":"Uprated brake pads","kind":"part","slot":"brakes","fit":"diy","price":25,"shop":["pecas"],"effects":{"stop":0.92}},{"id":"battery_light","name":"Lightweight battery","kind":"part","slot":"weight","fit":"diy","price":40,"shop":["pecas"],"effects":{"kg":-8}},{"id":"turbo_upgrade","name":"Turbo upgrade (turbo cars)","kind":"part","slot":"turbo","fit":"mechanic","labour_h":5,"fits":"turbo","price":450,"on_sale":false,"shop":["pecas"],"effects":{"power":0.18,"lag":1.15}},{"id":"turbo_kit","name":"Turbo kit (NA cars)","kind":"part","slot":"turbo","fit":"mechanic","labour_h":8,"fits":"na","price":600,"on_sale":false,"shop":["pecas"],"effects":{"power":0.35,"lag":1.3}},{"id":"ecu_stage2","name":"ECU tune stage 2","kind":"part","slot":"ecu","fit":"mechanic","labour_h":1.5,"price":110,"on_sale":false,"shop":["pecas"],"effects":{"power_turbo":0.08,"power_na":0.03,"power_extra":0.12,"needs":["intake","exhaust"]}},{"id":"coilovers","name":"Coilovers","kind":"part","slot":"suspension","fit":"mechanic","labour_h":4,"price":150,"on_sale":false,"shop":["pecas"],"effects":{"grip":1.03,"corner":1.08}},{"id":"clutch_perf","name":"Performance clutch","kind":"part","slot":"clutch","fit":"mechanic","labour_h":5,"price":90,"on_sale":false,"shop":["pecas"],"effects":{"shift":0.85}},{"id":"gearbox_seq","name":"Short-shift / sequential gearbox","kind":"part","slot":"gearbox","fit":"mechanic","labour_h":7,"price":400,"on_sale":false,"shop":["pecas"],"effects":{"shift":0.6}},{"id":"nitrous_kit","name":"Nitrous kit (+ 1 refill)","kind":"part","slot":"nitrous","fit":"mechanic","labour_h":3,"uses":1,"price":160,"on_sale":false,"shop":["pecas"],"effects":{"nitrous":0.2,"nitrous_s":6}},{"id":"nitrous_refill","name":"Nitrous refill","kind":"tool","stack":10,"price":12,"shop":["pecas"],"effects":{"refill":1}},{"id":"toolbox","name":"Basic toolbox","kind":"tool","price":25,"shop":["pecas"],"effects":{"toolbox":1}},{"id":"garage_shelf","name":"Garage shelf","kind":"tool","price":60,"shop":["pecas"],"effects":{"garage_slots":10}},{"id":"engine_oil","name":"Engine oil 5 L / 1.3 gal","kind":"tool","stack":10,"price":15,"shop":["pecas","bomba"],"effects":{"oil_km":1000}},{"id":"service_kit","name":"Service kit","kind":"tool","stack":10,"price":15,"shop":["pecas"],"effects":{"service":50}}]};
+  var CAT = {"_doc":"Motoropolis Online item catalogue, Season 1 starter list (docs/ONLINE_ITEMS.md section 3.1). Source of truth for the seed migration (tools/items_seed.py writes supabase/migrations/20261201000201_items_catalog.sql) and inlined into online/index.html by tools/build_online.py for the shop and inventory screens. The server table item_catalog decides prices. kind: food, drink, part, tool, clothing, furniture, collectible. slot (parts): intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, wheels, weight, nitrous. Tyres: price = the R17 set (reference); the real price is 4 x the car's rim price (src/data/online/rims.json) x effects.tyre_mult, and a set fits only that rim size. fit: diy (anyone, home garage + toolbox) or mechanic (Repair Shop, phase 2). fits: any, turbo (turbo cars only), na (naturally aspirated only). shop: market (Supermarket), bomba (gas station shop), pecas (Auto Parts). on_sale false = shown in the shop but not sold yet (mechanic parts wait for the phase 2 work orders). uses = portions per unit (pizza) or nitrous shots. wear = wear multiplier (tyres 3x, drag radials 5x). Effects: food / drink / energy = bar points; power = +fraction; power_turbo / power_na = +fraction by aspiration (supercharged counts as turbo); power_extra = +fraction on top (needs intake and exhaust fitted); kg = kerb mass change; grip = tyre grip multiplier; shift = shift-time multiplier; stop = braking distance multiplier; corner = cornering grip multiplier; nitrous = +fraction power for nitrous_s seconds per shot; grant = buying gives these items instead; garage_slots, oil_km, service, refill = tool uses.","slots":["intake","exhaust","ecu","turbo","tyres","brakes","suspension","clutch","gearbox","wheels","weight","nitrous"],"items":[{"id":"water","name":"Water bottle 0.5 L / 17 oz","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":25}},{"id":"water_6","name":"Pack of 6 water bottles","kind":"drink","stack":1,"price":4,"shop":["market"],"effects":{"grant":{"water":6}}},{"id":"cola","name":"Cola can 330 ml / 11 oz","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":20,"energy":5}},{"id":"coffee","name":"Coffee","kind":"drink","stack":10,"price":1,"shop":["market","bomba"],"effects":{"drink":10,"energy":15}},{"id":"energy_drink","name":"Energy drink","kind":"drink","stack":10,"price":2,"shop":["market","bomba"],"effects":{"drink":15,"energy":25}},{"id":"sandwich","name":"Sandwich","kind":"food","stack":10,"price":3,"shop":["market","bomba"],"effects":{"food":30}},{"id":"burger_meal","name":"Burger meal","kind":"food","stack":10,"price":5,"shop":["market","bomba"],"effects":{"food":55,"drink":15}},{"id":"pizza","name":"Pizza (whole, 4 portions)","kind":"food","stack":1,"uses":4,"price":8,"shop":["market"],"effects":{"food":35}},{"id":"fruit","name":"Fruit","kind":"food","stack":10,"price":1,"shop":["market"],"effects":{"food":15,"drink":5}},{"id":"ready_meal","name":"Ready meal (microwave)","kind":"food","stack":10,"price":4,"shop":["market"],"effects":{"food":60,"home":1}},{"id":"intake_cai","name":"Cold-air intake","kind":"part","slot":"intake","fit":"diy","price":45,"shop":["pecas"],"effects":{"power":0.02}},{"id":"exhaust_catback","name":"Cat-back exhaust","kind":"part","slot":"exhaust","fit":"diy","price":120,"shop":["pecas"],"effects":{"power":0.03,"loud":1}},{"id":"ecu_stage1","name":"ECU tune stage 1","kind":"part","slot":"ecu","fit":"diy","price":70,"shop":["pecas"],"effects":{"power_turbo":0.08,"power_na":0.03}},{"id":"wheels_light","name":"Lightweight wheels","kind":"part","slot":"wheels","fit":"diy","price":180,"shop":["pecas"],"effects":{"kg":-15}},{"id":"tyres_street","name":"Street tyres (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":192,"wear":3,"shop":["pecas"],"effects":{"grip":1.0,"tyre_mult":1}},{"id":"tyres_sport","name":"Sport tyres (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":307,"wear":3,"shop":["pecas"],"effects":{"grip":1.08,"tyre_mult":1.6}},{"id":"tyres_drag","name":"Drag radials (set of 4)","kind":"part","slot":"tyres","fit":"diy","price":422,"wear":5,"shop":["pecas"],"effects":{"grip":1.2,"corner":0.92,"tyre_mult":2.2}},{"id":"brake_pads","name":"Uprated brake pads","kind":"part","slot":"brakes","fit":"diy","price":25,"shop":["pecas"],"effects":{"stop":0.92}},{"id":"battery_light","name":"Lightweight battery","kind":"part","slot":"weight","fit":"diy","price":40,"shop":["pecas"],"effects":{"kg":-8}},{"id":"turbo_upgrade","name":"Turbo upgrade (turbo cars)","kind":"part","slot":"turbo","fit":"mechanic","labour_h":5,"fits":"turbo","price":450,"on_sale":false,"shop":["pecas"],"effects":{"power":0.18,"lag":1.15}},{"id":"turbo_kit","name":"Turbo kit (NA cars)","kind":"part","slot":"turbo","fit":"mechanic","labour_h":8,"fits":"na","price":600,"on_sale":false,"shop":["pecas"],"effects":{"power":0.35,"lag":1.3}},{"id":"ecu_stage2","name":"ECU tune stage 2","kind":"part","slot":"ecu","fit":"mechanic","labour_h":1.5,"price":110,"on_sale":false,"shop":["pecas"],"effects":{"power_turbo":0.08,"power_na":0.03,"power_extra":0.12,"needs":["intake","exhaust"]}},{"id":"coilovers","name":"Coilovers","kind":"part","slot":"suspension","fit":"mechanic","labour_h":4,"price":150,"on_sale":false,"shop":["pecas"],"effects":{"grip":1.03,"corner":1.08}},{"id":"clutch_perf","name":"Performance clutch","kind":"part","slot":"clutch","fit":"mechanic","labour_h":5,"price":90,"on_sale":false,"shop":["pecas"],"effects":{"shift":0.85}},{"id":"gearbox_seq","name":"Short-shift / sequential gearbox","kind":"part","slot":"gearbox","fit":"mechanic","labour_h":7,"price":400,"on_sale":false,"shop":["pecas"],"effects":{"shift":0.6}},{"id":"nitrous_kit","name":"Nitrous kit (+ 1 refill)","kind":"part","slot":"nitrous","fit":"mechanic","labour_h":3,"uses":1,"price":160,"on_sale":false,"shop":["pecas"],"effects":{"nitrous":0.2,"nitrous_s":6}},{"id":"nitrous_refill","name":"Nitrous refill","kind":"tool","stack":10,"price":12,"shop":["pecas"],"effects":{"refill":1}},{"id":"toolbox","name":"Basic toolbox","kind":"tool","price":25,"shop":["pecas"],"effects":{"toolbox":1}},{"id":"garage_shelf","name":"Garage shelf","kind":"tool","price":60,"shop":["pecas"],"effects":{"garage_slots":10}},{"id":"engine_oil","name":"Engine oil 5 L / 1.3 gal","kind":"tool","stack":10,"price":15,"shop":["pecas","bomba"],"effects":{"oil_km":1000}},{"id":"service_kit","name":"Service kit","kind":"tool","stack":10,"price":15,"shop":["pecas"],"effects":{"service":50}}]};
+  var RIMS = {"_doc":"Tyre sizes for Motoropolis Online (owner decision 30 Nov: a tyre set's price depends on the car's rim size). price = one tyre in TC by rim diameter (docs/ECONOMY_S1.md section 5, daily-life scale already applied); a set = 4 tyres x price x the tyre's multiplier (street 1, sport 1.6, drag radials 2.2, item_catalog.effects.tyre_mult). cars = rim diameter in inches per car model (key = glb, as in src/data/cars/drag_specs.json): estimates from each real model's usual wheel size, clamped to 15-20 (staggered set-ups use the rear). Edit here, then python3 tools/items_seed.py and copy the change into a NEW migration once the old one is applied.","price":{"15":31,"16":37,"17":48,"18":64,"19":83,"20":120},"cars":{"hothatch":19,"gt12":20,"v8sport":17,"sportsaloon":20,"sport3":19,"saloon90":16,"taxi":16,"offroad":17,"coupe85":15,"sedan98":17,"fastback65":15,"midv10":19,"jgt98":17,"awd99":18,"rearturbo":20,"rwd24":18,"ae86":15,"f40":17,"venom":20,"amgone":20,"p1":20,"etype":15,"viper":17,"miata":15,"svj":20,"r32":16,"charger":20,"challenger":20,"urus":20,"evo9":18,"huracan":20,"mach1":15,"wrxsti":19,"f150raptor":17}};   /* src/data/online/rims.json: tyre price per rim size, rim size per car */
+  if (!RIMS || !RIMS.price) RIMS = {price: {'17': 48}, cars: {}};
   if (!CAT || !CAT.items) CAT = {slots: [], items: []};
   var BY = {};
   CAT.items.forEach(function (c) { BY[c.id] = c; });
   var SLOTS = CAT.slots;
-  var SLOT_NAMES = {intake: 'Intake', exhaust: 'Exhaust', ecu: 'ECU', turbo: 'Turbo', tyres: 'Tyres', brakes: 'Brakes',
+  var SLOT_NAMES = {intake: 'Intake', exhaust: 'Exhaust', ecu: 'ECU', turbo: 'Turbo', tyres: 'Tyres', wheels: 'Wheels', brakes: 'Brakes',
     suspension: 'Suspension', clutch: 'Clutch', gearbox: 'Gearbox', weight: 'Weight', nitrous: 'Nitrous'};
   var LOCS = {pocket: 'Pocket', fridge: 'Fridge', garage: 'Garage shelves', trunk: 'Trunk', wardrobe: 'Wardrobe'};
   var SHOPS = {market: 'Supermarket', bomba: 'Gas station shop', pecas: 'Auto Parts store'};
@@ -10915,7 +10925,14 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   function act(fn, args, okText) {
     if (busy) return Promise.resolve(null);
     busy = true; note('Working…', ''); draw();
-    return rpc(fn, args).then(function (res) {
+    var placeErr = function (e) { return /^(Go inside|Go home|Bring the car)/.test(e && e.message || ''); };
+    return rpc(fn, args).catch(function (e) {
+      /* the server reads the saved place (save_position, rate-limited): save it now and try once more */
+      var w = walk();
+      if (!placeErr(e) || !w || !w.syncPlace || !w.active()) throw e;
+      note('Checking where you are…', '');
+      return w.syncPlace().then(function () { return rpc(fn, args); });
+    }).then(function (res) {
       busy = false;
       if (res && res.balance != null) D.balance = res.balance;
       if (res && res.needs) { D.needs = res.needs; D.at = Date.now(); }
@@ -10931,17 +10948,17 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     var spend = function (n, ref) { var o = online(); if (bal() < n) throw new Error('Not enough TC: this costs ' + n + ' TC and you have ' + bal() + ' TC.'); if (o && o.mockSpend) o.mockSpend(n, ref); };
     var nid = 1, id = function () { return 'm' + (nid++); };
     var S = {needs: {food: 62, drink: 31, boost: 0, boost_until: null}, storage: {pocket: 4, fridge: 12, garage: 20, wardrobe: 30, trunk: 6, shelves: 0},
-      items: [], cars: [{id: 'car1', glb: 'wrxsti', usage: {km: 412, runs: 37, oil_km_left: 640}, parts: {}}]};
+      items: [], cars: [{id: 'car1', glb: 'wrxsti', rim: 19, usage: {km: 412, runs: 37, oil_km_left: 640}, parts: {}}]};
     var add0 = function (item_id, qty, loc, car, cond, uses) {
       var r = {id: id(), item_id: item_id, qty: qty, uses: uses != null ? uses : (BY[item_id].uses || 1), location: loc, car_id: car || null, condition: cond == null ? 100 : cond};
       S.items.push(r); return r;
     };
     add0('sandwich', 1, 'pocket'); add0('water', 2, 'pocket');
     add0('cola', 3, 'fridge'); add0('pizza', 1, 'fridge', null, 100, 2); add0('ready_meal', 2, 'fridge'); add0('fruit', 4, 'fridge');
-    add0('toolbox', 1, 'garage'); add0('intake_cai', 1, 'garage'); add0('tyres_sport', 1, 'garage'); add0('service_kit', 2, 'garage'); add0('engine_oil', 1, 'garage');
+    add0('toolbox', 1, 'garage'); add0('intake_cai', 1, 'garage'); add0('tyres_sport', 1, 'garage').size = 19; add0('service_kit', 2, 'garage'); add0('engine_oil', 1, 'garage');
     add0('energy_drink', 2, 'trunk', 'car1');
     [['exhaust_catback', 88], ['ecu_stage1', 34], ['tyres_street', 61], ['battery_light', 95]].forEach(function (p) {
-      var r = add0(p[0], 1, 'installed', 'car1', p[1]); S.cars[0].parts[BY[p[0]].slot] = r.id;
+      var r = add0(p[0], 1, 'installed', 'car1', p[1]); S.cars[0].parts[BY[p[0]].slot] = r.id; if (BY[p[0]].slot === 'tyres') r.size = 19;
     });
     var json = function () {
       var n = S.needs, b = n.boost_until && n.boost_until > Date.now() ? n.boost : 0, lo = Math.min(n.food, n.drink);
@@ -10982,8 +10999,18 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
         if (!c || c.on_sale === false) throw new Error('That item is not for sale.');
         if (q < 1 || q > 10) throw new Error('Buy 1 to 10 at a time.');
         if (a.p_dest === 'trunk') car(a.p_car);
-        var snap = JSON.stringify(S.items);
+        var snap = JSON.stringify(S.items), price = c.price;
         try {
+          if (c.slot === 'tyres') {
+            if (!a.p_for_car) throw new Error('Pick the car the tyres are for (sets come in its rim size).');
+            var fc = car(a.p_for_car), rim = rimOf(fc); price = tyreSet(c, rim);
+            for (var k = 0; k < q; k++) {
+              if (used(a.p_dest, a.p_car) >= cap(a.p_dest, a.p_car)) throw new Error('No room in your ' + (LOCS[a.p_dest] || a.p_dest).toLowerCase() + '.');
+              add0(c.id, 1, a.p_dest, a.p_car).size = rim;
+            }
+            spend(price * q, 'item:' + c.id + 'x' + q);
+            return {item: c.id, qty: q, paid: price * q, balance: bal(), rim: rim};
+          }
           if (c.effects && c.effects.grant) Object.keys(c.effects.grant).forEach(function (k) { add(k, c.effects.grant[k] * q, a.p_dest, a.p_car); });
           else add(a.p_item, q, a.p_dest, a.p_car);
           spend(c.price * q, 'item:' + c.id + 'x' + q);
@@ -11022,6 +11049,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
         var r = get(a.p_item), c = BY[r.item_id];
         if (c.kind !== 'part') throw new Error(c.name + ' is not a car part.');
         if (c.fit !== 'diy') throw new Error(c.name + ' has to be fitted by a mechanic at the Repair Shop.');
+        if (c.slot === 'tyres' && r.size !== rimOf(cr)) throw new Error('These tyres are R' + (r.size || '?') + ' and this car needs R' + rimOf(cr) + '.');
         var old = cr.parts[c.slot];
         if (old) { var o = get(old); o.location = r.location; o.car_id = r.location === 'trunk' ? cr.id : null; }
         r.location = 'installed'; r.car_id = cr.id; cr.parts[c.slot] = r.id; return tune(cr.id);
@@ -11065,7 +11093,10 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       _state: S
     };
   })();
-  function repairCost(c) { return Math.ceil(c.price * .3 + Math.max(c.labour_h || 0, .5) * 90); }
+  /* tyres: a set is made for one rim size; price = 4 x one tyre of that size x the tyre's multiplier */
+  function rimOf(car) { return car && car.rim ? +car.rim : (car && RIMS.cars[car.glb]) || 17; }
+  function tyreSet(c, rim) { return Math.round(4 * (RIMS.price[String(rim)] || RIMS.price['17'] || 48) * ((c.effects && c.effects.tyre_mult) || 1)); }
+  function repairCost(c) { return Math.ceil(c.price * .3 + Math.max(c.labour_h || 0, .25) * 90); }
 
   // ------------------------------------------------------------------ text
   function effText(c) {
@@ -11233,7 +11264,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       var c = BY[it.item_id] || {name: it.item_id, kind: 'tool'}, cell = el('div', 'iv-cell');
       var top = el('div', 'iv-ctop'); top.append(icon(c));
       var tx = el('div', 'iv-ctx'); tx.append(el('b', null, c.name));
-      var sub = (it.qty > 1 ? '× ' + it.qty : '') + (c.uses > 1 && c.kind === 'food' ? (it.qty > 1 ? ' · ' : '') + it.uses + ' of ' + c.uses + ' portions left' : '');
+      var sub = (it.size ? 'R' + it.size + ' · ' : '') + (it.qty > 1 ? '× ' + it.qty : '') + (c.uses > 1 && c.kind === 'food' ? (it.qty > 1 ? ' · ' : '') + it.uses + ' of ' + c.uses + ' portions left' : '');
       if (sub) tx.append(el('small', null, sub));
       tx.append(el('small', 'iv-eff', effText(c)));
       top.append(tx); cell.append(top);
@@ -11247,6 +11278,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       if (c.kind === 'part' && c.fit === 'diy' && home && (loc === 'garage' || loc === 'trunk')) {
         D.cars.forEach(function (cr, i) {
           if (loc === 'trunk' && it.car_id !== cr.id) return;
+          if (c.slot === 'tyres' && it.size !== rimOf(cr)) return;
           acts.append(btn('iv-b iv-go', D.cars.length > 1 ? 'Fit to car ' + (i + 1) : 'Fit to car', function () { fit(it, cr); }, busy));
         });
       }
@@ -11346,7 +11378,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   }
 
   // ------------------------------------------------------------------ shops
-  var buyQty = {};
+  var buyQty = {}, buyFor = {};
   function destsFor(c) {
     var d = [], food = c.kind === 'food' || c.kind === 'drink';
     if (food) d.push(['pocket', null, 'Pocket']);
@@ -11369,7 +11401,10 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       items.forEach(function (c) {
         var row = el('div', 'iv-row iv-shoprow' + (c.on_sale === false ? ' off' : ''));
         var tx = el('div', 'iv-ctx'); tx.append(el('b', null, c.name), el('small', 'iv-eff', effText(c)));
-        var price = el('span', 'iv-price', tc(c.price));
+        var tyre = c.slot === 'tyres', fi = Math.min(buyFor[c.id] || 0, Math.max(0, D.cars.length - 1)), forCar = tyre ? D.cars[fi] : null;
+        var unit = tyre && forCar ? tyreSet(c, rimOf(forCar)) : c.price;
+        var price = el('span', 'iv-price', (tyre && !forCar ? 'from ' : '') + tc(unit));
+        if (tyre) row.classList.add('iv-wide');
         row.append(icon(c), tx, price);
         if (c.on_sale === false) { row.append(el('span', 'iv-stock', 'Mechanic fit · ' + c.labour_h + ' h · after launch')); sec.append(row); return; }
         var ctl = el('div', 'iv-buy'), q = buyQty[c.id] || 1, dests = destsFor(c);
@@ -11378,12 +11413,20 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
         var plus = btn('iv-b iv-sq', '+', function () { buyQty[c.id] = Math.min(10, q + 1); draw(); }, q >= 10 || busy); plus.setAttribute('aria-label', 'One more');
         var sel = el('select', 'iv-sel'); sel.setAttribute('aria-label', 'Where it goes');
         dests.forEach(function (d, i) { sel.append(new Option(d[2], String(i))); });
-        var b = btn('iv-b iv-go', 'Buy · ' + tc(c.price * q), function () {
+        var fsel = null;
+        if (tyre) {
+          fsel = el('select', 'iv-sel iv-for'); fsel.setAttribute('aria-label', 'Which car the tyres are for');
+          D.cars.forEach(function (cr, i) { fsel.append(new Option('For ' + carName(cr.glb).split(' ').slice(0, 3).join(' ') + ' · R' + rimOf(cr), String(i))); });
+          fsel.value = String(fi);
+          fsel.addEventListener('change', function () { buyFor[c.id] = +fsel.value; draw(); });
+        }
+        var b = btn('iv-b iv-go', 'Buy · ' + tc(unit * q), function () {
           var d = dests[+sel.value]; if (!d) return;
-          act('buy_item', {p_item: c.id, p_qty: q, p_dest: d[0], p_car: d[1]}, function (r) { return 'Bought ' + (q > 1 ? q + ' × ' : '') + c.name + ' for ' + tc(r && r.paid) + ' → ' + d[2].replace(' (take home)', '').toLowerCase() + '.'; });
-        }, busy || !dests.length);
+          act('buy_item', {p_item: c.id, p_qty: q, p_dest: d[0], p_car: d[1], p_for_car: forCar ? forCar.id : null}, function (r) { return 'Bought ' + (q > 1 ? q + ' × ' : '') + c.name + ' for ' + tc(r && r.paid) + ' → ' + d[2].replace(' (take home)', '').toLowerCase() + '.'; });
+        }, busy || !dests.length || (tyre && !forCar));
         if (!dests.length) { sel.disabled = true; sel.append(new Option(c.kind === 'part' || c.kind === 'tool' ? 'Needs a garage or a car' : 'No room', '')); }
-        ctl.append(minus, qn, plus, sel, b); row.append(ctl);
+        if (tyre && !forCar) { row.append(el('span', 'iv-stock', 'Tyres are sized for a car: buy a car first')); sec.append(row); return; }
+        ctl.append(minus, qn, plus); if (fsel) ctl.append(fsel); ctl.append(sel, b); row.append(ctl);
         sec.append(row);
       });
     });
@@ -11469,6 +11512,8 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-row .iv-cond{flex:0 0 110px}',
     '.iv-shoprow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;flex-wrap:nowrap}',
     '.iv-shoprow .iv-sel{width:150px}',
+    '.iv-shoprow.iv-wide .iv-buy{grid-column:2/-1;justify-content:flex-end}',
+    '.iv-shoprow .iv-for{width:auto;max-width:260px}',
     '.iv-shoprow.off{opacity:.62}',
     '.iv-price{font:700 15px/1 var(--mono,monospace);color:#ffd34d;white-space:nowrap}',
     '.iv-buy{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto}',

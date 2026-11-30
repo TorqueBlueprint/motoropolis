@@ -84,6 +84,10 @@ items_json = json.dumps(json.load(open(os.path.join(ROOT, "src", "data", "online
 items = rd("items.js")
 assert items.count("/*@@ITEMS@@*/null") == 1
 items = items.replace("/*@@ITEMS@@*/null", items_json)
+rims_json = json.dumps(json.load(open(os.path.join(ROOT, "src", "data", "online", "rims.json"), encoding="utf-8")),
+                       separators=(",", ":"))
+assert items.count("/*@@RIMS@@*/null") == 1
+items = items.replace("/*@@RIMS@@*/null", rims_json)
 needs = rd("needs.js")
 for t in (items, needs):
     assert "</script" not in t.lower()

@@ -32,7 +32,7 @@ Stackable items (drinks, food, oil) stack up to 10 per slot.
 
 One central table `item_catalog` (mirrored in `src/data/online/items.json`). Adding an item = adding a row.
 
-Fields: `id`, `name`, `kind` (food, drink, part, tool, clothing, furniture, collectible), `slot` (for parts: intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous), `fit` (`diy` or `mechanic`), `labour_h` (mechanic hours), `stack`, `price_tc`, `effects` (json), `fits` (car classes or `any`), `shop` (where it is sold), `rarity`.
+Fields: `id`, `name`, `kind` (food, drink, part, tool, clothing, furniture, collectible), `slot` (for parts: intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, wheels, weight, nitrous), `fit` (`diy` or `mechanic`), `labour_h` (mechanic hours), `stack`, `price_tc`, `effects` (json), `fits` (car classes or `any`), `shop` (where it is sold), `rarity`.
 
 ### 3.1 Starter list (about 30 items)
 
@@ -60,8 +60,8 @@ Prices: food and drink at the daily-life scale (50% of real), performance parts 
 | Cold-air intake | intake | +2% power | 45 TC |
 | Cat-back exhaust | exhaust | +3% power, louder | 120 TC |
 | ECU tune stage 1 | ecu | +8% power on turbo cars, +3% NA | 70 TC |
-| Lightweight wheels | weight | -15 kg / 33 lb | 180 TC |
-| Street tyres | tyres | grip 1.00 | 4 × S1 tyre price |
+| Lightweight wheels | wheels | -15 kg / 33 lb | 180 TC |
+| Street tyres | tyres | grip 1.00 | 4 × S1 tyre price for the car's rim (R15 31 … R20 120 TC each) |
 | Sport tyres | tyres | grip 1.08 | ×1.6 |
 | Drag radials | tyres | grip 1.20 launch, worse cornering | ×2.2 |
 | Uprated brake pads | brakes | shorter stops | 25 TC |
@@ -107,7 +107,7 @@ Collectibles (events, milestones) and furniture come later (section 8).
 
 ## 5. Cars and parts
 
-* Each owned car has slots (intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous). One part per slot.
+* Each owned car has slots (intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, wheels, weight, nitrous). One part per slot.
 * **Look at the car:** the garage shows the car with a parts panel; each slot shows the fitted part or the stock part.
 * **DIY fit:** in your garage, with a basic toolbox, drag a bolt-on part from the garage shelf to the slot. Removing returns it to the garage.
 * **Mechanic fit:** take the car to the Repair Shop and create a work order with the part. A player mechanic on shift accepts it, does a short timed job (real time = labour hours ÷ 6, e.g. a 5 h turbo job takes 50 min) and is paid. If no player accepts within 15 min, the NPC mechanic does it at the NPC rate.
@@ -175,5 +175,12 @@ All changes through security-definer RPCs; the client never writes item rows.
 * Online time: an AFTER trigger on `player_state` (position saves) credits up to 30 s per save; `tick_needs()` up to 75 s per call. Offline time is never credited.
 * Ledger kinds: the check is rebuilt as the union of the existing kinds and `purchase_item`, `service`, `labour`, `market_sale`, `market_fee`.
 * Drag strip / driving: `MTPItems.carNumbers(glb, parts)`, `MTPItems.dragRun(glb, parts)` and `MTPItems.recordDrive(carId, km, runs, shots)` in `src/online/items.js`.
+
+**Owner follow-ups (30 Nov):**
+* Lightweight wheels have their own `wheels` slot (12 slots); the battery keeps `weight`.
+* NPC repair labour is at least 0.25 h.
+* The server checks the place: shop purchases only inside one of the item's shops (`player_state.place` = market / bomba / pecas), fridge / garage / wardrobe moves, eating from the fridge, shelves, DIY fitting, removing and car care only at `home`, NPC repairs only at `oficina` (`public.items_place`). The saved place counts when saved in the last 30 s, or while the player is still online (heartbeat or position save in the last 90 s). The client saves the place and retries once when the server says "Go inside / Go home".
+* Tyre sets are sized for a car: price = 4 × the tyre price for its rim (`src/data/online/rims.json`, table `item_rims`, `item_car_specs.rim`) × 1 / 1.6 / 2.2; a set only fits cars with that rim (`items.size`). `buy_item` takes `p_for_car` for tyres.
+* Every player starts in a basic rented room with a small garage and fridge: wip-econ calls `items_set_home(uid, 6, 10, 10)`.
 
 **Client:** `src/online/items.js` (inventory overlay, Supermarket / gas station / Auto Parts shops, garage parts panel, Repair Shop, car numbers) and `src/online/needs.js` (Food / Drink HUD, heartbeat, walk speed). `walk.js` exposes `where()`, `hold()`, `toast()`, `paused()` and asks `MTPNeeds.walkMul()`.
