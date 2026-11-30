@@ -34,7 +34,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function money(n) { n = Number(n) || 0; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); }
+  function money(n) { n = Number(n) || 0; return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' TC'; }   /* TorqueCoins */
   function lisbonParts(d) {
     var f = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
     var o = {}; f.formatToParts(d || new Date()).forEach(function (p) { o[p.type] = p.value; }); return o;
@@ -58,11 +58,13 @@
   function mockState(mode) {
     var today = lisbonToday();
     S.jobs = [
-      ['oficina.mechanic', 'oficina', 'Mechanic', 150, 30, 12], ['stand.salesman', 'stand', 'Car Salesman', 140, 10, 10],
-      ['inspecao.inspector', 'inspecao', 'Inspector', 130, 10, 3], ['reboques.driver', 'reboques', 'Tow Truck Driver', 125, 15, 6],
-      ['pneus.technician', 'pneus', 'Tire Technician', 115, 15, 2], ['lavagem.attendant', 'lavagem', 'Wash Attendant', 90, 10, 4],
-      ['bomba.fuel', 'bomba', 'Fuel Attendant', 90, 5, 1], ['parque.attendant', 'parque', 'Parking Attendant', 80, 5, 0]
-    ].map(function (r) { return {code: r[0], business: r[1], title: r[2], tier: 1, daily_salary: r[3], seats: r[4], taken: r[5]}; });
+      ['oficina.mechanic', 'oficina', 'Mechanic', 130, 30, 12], ['stand.salesman', 'stand', 'Car Salesman', 120, 10, 10],
+      ['inspecao.inspector', 'inspecao', 'Inspector', 125, 10, 3], ['reboques.driver', 'reboques', 'Tow Truck Driver', 125, 15, 6],
+      ['pneus.technician', 'pneus', 'Tire Technician', 110, 15, 2], ['lavagem.attendant', 'lavagem', 'Wash Attendant', 90, 10, 4],
+      ['bomba.fuel', 'bomba', 'Fuel Attendant', 90, 5, 1], ['parque.attendant', 'parque', 'Parking Attendant', 85, 5, 0],
+      ['oficina.senior', 'oficina', 'Senior Mechanic', 200, 18, 7, 2, 10], ['oficina.manager', 'oficina', 'Workshop Manager', 325, 5, 2, 3, 35],
+      ['oficina.ceo', 'oficina', 'Workshop CEO', 560, 1, 0, 4, 70]
+    ].map(function (r) { return {code: r[0], business: r[1], title: r[2], tier: r[6] || 1, daily_salary: r[3], seats: r[4], taken: r[5], min_days: r[7] || 0}; });
     S.ready = true; S.mockDay = today; S.claimedToday = false;
     if (mode !== 'unlinked' && mode !== 'expired' && mode !== 'linked') { S.user = null; S.profile = null; S.balance = 0; S.job = null; S.ledger = []; return; }
     S.user = {id: 'mock', email: 'demo.driver@example.com'};
@@ -71,9 +73,9 @@
       : {yt_title: 'Demo Driver', avatar_url: '', founder: false, yt_refreshed_at: new Date(Date.now() - 2 * 864e5).toISOString()};
     S.job = {job_code: 'oficina.mechanic', since: new Date(Date.now() - 3 * 864e5).toISOString()};
     S.ledger = [3, 2, 1].map(function (d) {
-      var t = new Date(Date.now() - d * 864e5); return {amount: 150, kind: 'salary', ref: 'oficina.mechanic:' + t.toISOString().slice(0, 10), created_at: t.toISOString()};
+      var t = new Date(Date.now() - d * 864e5); return {amount: 130, kind: 'salary', ref: 'oficina.mechanic:' + t.toISOString().slice(0, 10), created_at: t.toISOString()};
     }).reverse();
-    S.balance = 450;
+    S.balance = 390;
   }
   function mockSignIn() {
     mockState('unlinked'); render(); openPanel();
@@ -183,7 +185,7 @@
     if (!S.ready) { body.append(el('p', 'on-empty', 'Loading your account…')); return; }
     if (!S.user) {
       var sec = el('div', 'on-sec');
-      sec.append(el('h3', null, 'Season 1 is open'), el('p', null, 'Everyone starts equal: $0, no house, no job. Two quick steps to open your wallet:'));
+      sec.append(el('h3', null, 'Season 1 is open'), el('p', null, 'Everyone starts equal: 0 TC, no house, no job. Two quick steps to open your wallet:'));
       var s1 = el('div', 'on-step on-step-now');
       s1.append(el('span', 'on-stepn', '1'), el('div', 'on-stept'));
       s1.lastChild.append(el('b', null, 'Sign in with Google'), el('small', null, 'Creates your account. Google shares your name, email and picture.'));
@@ -233,6 +235,7 @@
     if (S.busy) pay.disabled = true;
     pay.addEventListener('click', claim); body.append(pay);
     body.append(playButton('panel'));
+    if (window.MTPEcon) window.MTPEcon.panel(body);   /* econ.js: career ladder, dealership, garage, home, wallet */
 
     var js = el('div', 'on-sec');
     js.append(el('h3', null, S.job ? 'Junior jobs' : 'Unemployed — find a job'));
@@ -251,9 +254,10 @@
     js.append(ul); body.append(js);
 
     var ls = el('div', 'on-sec'); ls.append(el('h3', null, 'History'));
+    if (window.MTPEcon) { var wl = el('button', 'on-link', 'Full wallet history'); wl.type = 'button'; wl.addEventListener('click', function () { window.MTPEcon.open('wallet'); }); ls.append(wl); }
     var led = el('ul', 'on-led');
     S.ledger.slice(0, 10).forEach(function (r) {
-      var li = el('li'), sp = el('span'), lbl = r.kind === 'salary' ? 'Salary · ' + jobLabel(String(r.ref || '').split(':')[0]) : r.kind === 'signup' ? 'Welcome bonus' : r.kind === 'purchase' ? 'Purchase' : 'Adjustment';
+      var li = el('li'), sp = el('span'), lbl = window.MTPEcon ? window.MTPEcon.label(r) : r.kind === 'salary' ? 'Salary · ' + jobLabel(String(r.ref || '').split(':')[0]) : r.kind === 'signup' ? 'Welcome bonus' : r.kind === 'purchase' ? 'Purchase' : 'Adjustment';
       sp.append(document.createTextNode(lbl), el('small', null, fmtDate(r.created_at)));
       li.append(sp, el('b', r.amount < 0 ? 'neg' : '', (r.amount > 0 ? '+' : '') + money(r.amount))); led.append(li);
     });
@@ -281,7 +285,7 @@
     });
   }
   function refresh() {
-    if (MOCK) { render(); return Promise.resolve(true); }
+    if (MOCK) { if (window.MTPEcon) window.MTPEcon.load(); render(); return Promise.resolve(true); }
     if (!S.user) { S.ready = true; render(); return Promise.resolve(true); }
     return Promise.all([
       sb.from('profiles').select('*').maybeSingle(), // * so it works with or without yt_refreshed_at (migration 0004)
@@ -289,11 +293,13 @@
       sb.from('employment').select('job_code,since').maybeSingle(),
       sb.from('ledger').select('amount,kind,ref,created_at').order('created_at', {ascending: false}).order('id', {ascending: false}).limit(10),
       sb.from('salary_claims').select('day').eq('day', lisbonToday()).maybeSingle(),
-      sb.from('job_catalog').select('code,business,title,tier,daily_salary,seats,taken').eq('tier', 1).gt('seats', 0).order('daily_salary', {ascending: false}).order('title')
+      sb.from('job_catalog').select('*').gt('seats', 0).order('daily_salary', {ascending: false}).order('title')
     ]).then(function (r) {
       var bad = r.filter(function (x) { return x.error; })[0]; if (bad) throw bad.error;
       S.profile = r[0].data; S.balance = r[1].data ? r[1].data.balance : 0; S.job = r[2].data;
       S.ledger = r[3].data || []; S.claimedToday = !!r[4].data; S.jobs = r[5].data || []; S.ready = true; render(); return true;
+    }).then(function (ok) {   /* then the economy rows (econ.js), and draw again with them */
+      return ok && window.MTPEcon ? window.MTPEcon.load().then(function () { render(); return ok; }) : ok;
     }).catch(function (e) { S.ready = true; render(); say('Could not load your account. ' + errText(e), 'err'); return false; });
   }
 
@@ -395,9 +401,12 @@
       var j = jobByCode(S.job.job_code), pay = j ? j.daily_salary : 0;
       S.balance += pay; S.claimedToday = true;
       S.ledger.unshift({amount: pay, kind: 'salary', ref: S.job.job_code + ':' + lisbonToday(), created_at: new Date().toISOString()});
-      say('Salary collected: +' + money(pay) + '. (Demo: nothing is saved.)', 'ok'); render(); return;
+      var rentT = window.MTPEcon ? window.MTPEcon.onMockClaim() : '';
+      say('Salary collected: +' + money(pay) + '.' + rentT + ' (Demo: nothing is saved.)', 'ok'); render(); return;
     }
-    act(function () { return sb.rpc('claim_salary'); }, function (res) { return 'Salary collected: +' + money(res && res.data && res.data.amount) + '.'; });
+    act(function () { return sb.rpc('claim_salary'); }, function (res) {
+      return window.MTPEcon ? window.MTPEcon.claimText(res && res.data) : 'Salary collected: +' + money(res && res.data && res.data.amount) + '.';
+    });
   }
   function signOut() {
     if (MOCK) { mockState('signedout'); render(); say('Demo: signed out.', ''); return; }
@@ -413,6 +422,10 @@
       return {mock: MOCK, user: !!S.user, token: S.token, balance: S.balance, balanceText: money(S.balance),
         job: S.job ? jobLabel(S.job.job_code) : null};
     },
+    /* for econ.js (same page): the client, the state and the panel helpers; money still moves only in the RPCs */
+    core: {sb: function () { return sb; }, S: S, mock: MOCK, refresh: function () { return refresh(); }, render: function () { render(); },
+      say: function (t, k) { say(t, k); }, jobByCode: function (c) { return jobByCode(c); }, jobLabel: function (c) { return jobLabel(c); },
+      closePanel: function () { if (panel) closePanel(); }},
     openPanel: function () { if (panel) { openPanel(); if (!S.user) say(MOCK ? 'Demo: sign in first (or use Enter the city at the top).' : 'Sign in with Google to enter the city.', ''); } }
   };
 
@@ -423,7 +436,7 @@
     $('onClose').addEventListener('click', closePanel);
     panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
     setInterval(function () { if (!panel.hidden && S.claimedToday) { var b = $('onPay'); if (b && b.disabled && S.job) b.textContent = 'Collected · next salary in ' + untilNextDay(); } if (S.claimedToday && S.mockDay && S.mockDay !== lisbonToday()) { S.claimedToday = false; S.mockDay = lisbonToday(); render(); } }, 30000);
-    if (MOCK) { mockState(qs.get('mockstate')); render(); openPanel(); say('Demo data (?mock=1): buttons work locally, nothing is saved, no Google window.', ''); return; }
+    if (MOCK) { mockState(qs.get('mockstate')); if (window.MTPEcon) window.MTPEcon.load(); render(); openPanel(); say('Demo data (?mock=1): buttons work locally, nothing is saved, no Google window.', ''); return; }
     render();
     loadGis(); // needed for step 1 and for step 2 / "Refresh channel" of signed-in players
     loadLib().then(function () {

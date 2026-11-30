@@ -3,7 +3,7 @@
 a wallet, junior jobs and a daily salary (Supabase). Made from the root index.html like the other pages; the
 account code lives in src/online/ (online.css, online.html, online.js) and is added as a second <script>.
 No subscriber totals are shown on this page. ?mock=1 shows the account panel with fake local data."""
-import os
+import os, json
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC = os.path.join(ROOT, "src", "online")
 
@@ -33,14 +33,14 @@ s = sub(s, "function drawHUD(){", "function drawHUD(){if(document.documentElemen
 s = sub(s, "<h1>Motor<span>o</span>polis</h1>", '<h1>Motor<span>o</span>polis<span class="on-h1">Online</span></h1>')
 s = sub(s, '<p class="tag">A city that runs on cars and grows with the channel.',
         '<p class="tag">Season 1. Sign in with Google, link your YouTube channel, take a junior job and earn your way up. '
-        'Everyone starts equal: $0, no house, no job.</p><p hidden>')
+        'Everyone starts equal: 0 TC, no house, no job.</p><p hidden>')
 s = sub(s, '<header class="hero">', '<header class="hero"><div class="on-top" id="onTop"></div>')
 # welcome screen text
 s = sub(s, "Welcome to<br><span>Motoropolis</span>", "Welcome to<br><span>Motoropolis Online</span>")
 s = sub(s, "A 3D city that grows with the TorqueBlueprint channel. Every car, every worker, every name here is a real subscriber.",
-        "Season 1 is open. Sign in with Google, link your YouTube channel, start at $0, get a junior job and collect your salary every day.")
+        "Season 1 is open. Sign in with Google, link your YouTube channel, start at 0 TC, get a junior job and collect your salary every day.")
 s = sub(s, "Tip: comment <b>WORKSHOP</b> on any video to move in and get a job.", "Tip: the <b>Sign in with Google</b> button is at the top right.")
-banner = ('<div class="on-banner" role="note">Season 1 — everyone starts at $0'
+banner = ('<div class="on-banner" role="note">Season 1 — everyone starts at 0 TC'
           '<small>Motoropolis Online · early test</small></div>')
 # no subscriber thresholds on the map or the 3D boards: a canvas text filter that runs before the city script
 nosubs = rd("nosubs.js")
@@ -51,7 +51,7 @@ s = sub(s, "const more=n=>{const l=Math.max(0,n-(subs||0));return `${l.toLocaleS
         "const more=n=>'Coming soon';")
 s = sub(s, "news(`Coming soon: the ${nm.label} opens at ${nm.n.toLocaleString('en-US')} subscribers`,'city',",
         "news(`Coming soon: the ${nm.label}`,'city',")
-s = sub(s, '<style id="css">', '<style id="online-css">' + rd("online.css") + '</style><style id="css">')
+s = sub(s, '<style id="css">', '<style id="online-css">' + rd("online.css") + rd("econ.css") + '</style><style id="css">')
 # on-foot play mode (src/online/walk.js): three hooks into the city script, made on this page only (the shared
 # src/js code is untouched, so every other page builds byte-identical):
 #  1. window.__ONR3 = the 3D view object once it exists
@@ -62,19 +62,32 @@ s = sub(s, "function placeCam(){", "function placeCam(){if(window.__ONFP&&window
 # (and no floating city labels / "click to step inside" pills over the first-person view; walk.js has its own prompt)
 s = sub(s, "clearRect(0,0,HUDW,HUDH);drawLabels();if(XMAS)XMS.labels();", "clearRect(0,0,HUDW,HUDH);if(!(window.__ONFP&&window.__ONFP.on)){drawLabels();if(XMAS)XMS.labels()}")
 s = sub(s, "return{scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,",
-        "return{__on:{T,CITY,WORLD,cur:()=>cur,open:k=>!!MS[k]&&isOpen(k),has:k=>!!INTS[k],"
+        "return{__on:{T,CITY,WORLD,cur:()=>cur,curKey:()=>{if(mode!=='in')return null;for(const k in INTS)if(INTS[k]===cur)return k;return null},open:k=>!!MS[k]&&isOpen(k),has:k=>!!INTS[k],"
         "doorAt:(px,py,m)=>{if(XMAS&&typeof XMS!=='undefined'&&XMS.santaRect){const sr=XMS.santaRect;if(px>=sr[0]-m&&px<=sr[1]+m&&py>=sr[2]-m&&py<=sr[3]+m)return'santa'}"
         "if(inKiosk(px,py,4+m))return'news';if(inLotB(B.oficina,px,py,m))return'oficina';if(isOpen('lavagem')&&inLotB(B.lavagem,px,py,m))return'lavagem';"
         "if(isOpen('reboques')&&inLotB(B.reboques,px,py,m))return'reboques';const bb=buildings.find(b=>inLotB(b,px,py,m));return bb&&INTS[bb.type]?bb.type:null},"
         "rayDoor:r=>{if(WORLD&&W3.hallHit&&INTS.mayor&&W3.hallHit(r))return'mayor';if(WORLD&&W3.hospHit&&W3.hospHit(r))return'hosp';"
         "if(WORLD&&FIRE.hit&&isOpen('w_fire')&&FIRE.hit(r))return'fire';if(WORLD&&W3.homeHit&&INTS.home&&isOpen('w_res')&&W3.homeHit(r))return'home';return null}},"
         "scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,")
+# Season 1 economy (src/online/econ.js): the home garage shows the player's own car (newest owned car, once they
+# rent or own a home) instead of the resident's; the room is rebuilt when that car changes
+s = sub(s, "const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:P.car,m:cm||{}},{hd:1});",
+        "const og=window.MTPEcon&&MTPEcon.homeCar(),om=og&&MODELS.find(q=>q.glb===og.glb&&CAR_GLB[q.glb]),cm=om||P.model,"
+        "car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:om&&og.colour||P.car,m:cm||{}},{hd:1});HM.og=om?og.key:'';")
+s = sub(s, "isBuilt:()=>HM.built&&HM.who===wantName()",
+        "isBuilt:()=>HM.built&&HM.who===wantName()&&(HM.og||'')===((window.MTPEcon&&(MTPEcon.homeCar()||{}).key)||'')")
+# drag-strip specs for the dealership cards: {glb: [hp, kg, drive, aspiration, top km/h]}
+spec = json.load(open(os.path.join(ROOT, "src", "data", "cars", "drag_specs.json"), encoding="utf-8"))
+spec = {k: [v["hp"], v["kg"], v["drive"], v.get("asp", "NA"), v["vtop"]] for k, v in spec.items() if isinstance(v, dict) and "hp" in v}
+econ = rd("econ.js")
+assert "</script" not in econ.lower() and econ.count("/*@@SPECS@@*/null") == 1
+econ = econ.replace("/*@@SPECS@@*/null", json.dumps(spec, separators=(",", ":")), 1)
 js = rd("online.js")
 assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end
 walk = rd("walk.js")
 assert "</script" not in walk.lower()
-s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + walk + "</script></body></html>"
+s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + econ + "</script><script>" + walk + "</script></body></html>"
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))

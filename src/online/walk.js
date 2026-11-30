@@ -428,7 +428,7 @@
     var L = el('div', 'fp-layer'); L.id = 'fpLayer'; L.hidden = true; L.setAttribute('aria-label', 'First-person view. Click to look around.');
     ui.layer = L;
     var top = el('div', 'fp-top');
-    ui.chip = el('div', 'fp-chip'); ui.bal = el('b', null, '$0'); ui.job = el('span', null, ''); ui.chip.append(ui.bal, ui.job);
+    ui.chip = el('div', 'fp-chip'); ui.bal = el('b', null, '0 TC'); ui.job = el('span', null, ''); ui.chip.append(ui.bal, ui.job);
     ui.comp = el('div', 'fp-comp'); ui.compS = el('div', 'fp-comp-s'); ui.comp.append(ui.compS, el('i'));
     ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N'].forEach(function (t) { ui.compS.append(el('span', t.length === 1 ? 'm' : '', t)); });
     ui.exit = el('button', 'fp-btn fp-exit', 'Exit'); ui.exit.type = 'button'; ui.exit.setAttribute('aria-label', 'Exit to the city overview');

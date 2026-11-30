@@ -126,3 +126,20 @@ Full launch pack (privacy/terms pages, account deletion, Google verification, pr
   and how the YouTube data is used, and the authorized domain (`torqueblueprint.com`) verified in Search Console. No `supabase.co` domain appears anywhere in the flow.
 - Add a privacy policy page (what is stored: channel title, picture, a hash of the channel id, game data; how to delete the account).
 - Move from the dev project to a production Supabase project (run the same migrations, deploy the same function).
+
+## Season 1 economy (branch `wip-econ`)
+
+Migrations, in order: `20261201000100_econ_s1_catalogs.sql` (settings `econ_config`, ledger kinds, `car_catalog`,
+`house_catalog`, `city_treasury`, `econ_events`), `…000101_econ_s1_cars.sql` (`player_cars`, `used_lot()`, `buy_car`,
+`sell_car`, `my_cars`), `…000102_econ_s1_homes.sql` (`player_homes`, `rent_house`, `buy_house`, `leave_home`, `sell_house`,
+rent collection and eviction), `…000103_econ_s1_careers.sql` (S1 salaries, Senior/Manager/CEO posts, new `claim_salary`,
+daily job `econ_daily` via pg_cron at 00:10 UTC).
+
+Local check (plain Postgres 16, not Supabase): load `supabase/tests/local_supabase_stub.sql`, then every migration in order
+(drop the `create extension pg_cron` line of migration 0004), then `supabase/tests/econ_s1_tests.sql` (prints `ALL TESTS PASSED`).
+The test file inserts fake users and test money (`adjust` rows): run it only on a throw-away database, never on the test project.
+
+After applying on the test project: open `/online/`, sign in, apply for a job, collect the salary (the message shows rent
+and promotions), then open **Dealership / Garage / Home / Wallet** from the account panel. The demo
+(`?mock=1&mockstate=linked`) shows the same screens with local data. Tunable numbers live in `public.econ_config`
+(registration %, buy-back, deposit days, eviction days, missed days for managers, promotion days).
