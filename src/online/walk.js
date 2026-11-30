@@ -291,7 +291,7 @@
     inside = t; R3.enterIn(t); candT = 0; nW = nF = 0;
     var wait = function () { // after the fade: stand in the room near the city camera's usual spot, facing in
       if (!FP.on || inside !== t) return;
-      if (R3.mode() !== 'in') { setTimeout(wait, 60); return; }
+      if (R3.mode() !== 'in') { R3.enterIn(t); setTimeout(wait, 60); return; }   /* enterIn is ignored while the last fade is still running: ask again */
       var cur = ON.cur(), h = cur && cur.home || {tx: 0, tz: 0, yaw: 0};
       measureScale(t);
       [1500, 4000, 8000].forEach(function (ms) { setTimeout(function () { if (FP.on && inside === t) measureScale(t); }, ms); });
@@ -324,11 +324,19 @@
     if (!inside) return;
     inside = null; own = false; nW = nF = 0; candT = 0;
     measureScale('city');
-    if (R3.mode() === 'in') R3.exitIn();
+    exitRoom(0);
     if (door) { P.x = door.x; P.z = door.z; P.yaw = door.yaw + Math.PI; P.y = door.y; P.vy = 0; P.ground = true; door = null; }
     // step back out of the lot a little so the prompt does not ask straight away
     tryMove(-Math.sin(P.yaw) * 2, -Math.cos(P.yaw) * 2);
     if (!noFade) setTimeout(function () { refreshCand(true); findDoor(); save(true); }, 450);
+  }
+
+  /* exitIn is ignored while the entry fade is still finishing (about 0.7 s after the room appears): keep asking until the
+     view is back in the city, or the walk would wait for a room that never leaves (and the room stays the "current" one) */
+  function exitRoom(n) {
+    if (inside || R3.mode() !== 'in') return;
+    R3.exitIn();
+    if (n < 600) setTimeout(function () { exitRoom(n + 1); }, 100);
   }
 
   // ------------------------------------------------------------------ spawn

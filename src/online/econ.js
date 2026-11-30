@@ -442,6 +442,11 @@
     var box = el('div', 'ec-cur');
     if (cur) {
       box.append(el('h3', null, (E.home.tenure === 'own' ? 'You own: ' : 'You rent: ') + cur.name));
+      var gd = window.MTPGps && window.MTPGps.door && window.MTPGps.door();
+      if (gd) {
+        var ad = el('p', 'ec-sub', 'Address: ' + gd.label + '.'); box.append(ad);
+        if (window.MTPGps.canRoute()) { var gb = el('button', 'ec-link', 'Set GPS to my home'); gb.type = 'button'; gb.addEventListener('click', function () { close(); window.MTPGps.goHome(); }); box.append(gb); }
+      }
       var store = 'Garage: ' + plural(cur.garage_slots, 'car') + ' · fridge ' + cur.fridge + ' · shelves ' + cur.shelves + ' · wardrobe ' + cur.wardrobe + '.';
       if (E.home.tenure === 'rent') {
         box.append(el('p', null, tc(cur.rent_day) + ' a day, charged only on the days you play (with your salary).' + (E.home.deposit ? ' Deposit held: ' + tc(E.home.deposit) + '.' : '') + ' ' + store));

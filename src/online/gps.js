@@ -264,7 +264,6 @@
     if (!ready() || !p) return;
     G.dest = {k: p.k, label: p.label, ic: p.ic || ICON.pin, x: p.x, z: p.z, r: p.r || 8};
     G.arrived = false; G.route = null; G.guideAt = -1e9; reroute(true);
-    var w = walk(); if (w && w.toast) w.toast('GPS: ' + G.dest.label + (G.route ? ' · ' + dist(G.route.len) : ''));
     paintChip(); if (G.mapOn) drawMap();
   }
   function clearDest() { G.dest = null; G.route = null; G.arrived = false; guideClear(); paintChip(); if (G.mapOn) { drawMap(); paintList(); } }
@@ -513,8 +512,9 @@
     }
     /* scale bar */
     var m = 100; while (m * v.s < 60) m *= 2; while (m * v.s > 160) m /= 2;
-    x.fillStyle = 'rgba(10,20,40,.8)'; x.fillRect(12, MP.H - 40, m * v.s + 16, 28); x.fillStyle = '#fff'; x.fillRect(20, MP.H - 22, m * v.s, 4);
-    x.font = '700 12px sans-serif'; x.textAlign = 'left'; x.fillText(n0(m) + ' m / ' + n0(m * M2FT) + ' ft', 20, MP.H - 32);
+    var bw = Math.max(m * v.s, 110), bx0 = MP.W - 80 - bw - 16, by = MP.W <= 700 ? 12 + 84 : MP.H - 44;
+    x.fillStyle = 'rgba(10,20,40,.8)'; x.fillRect(bx0, by, bw + 16, 32); x.fillStyle = '#fff'; x.fillRect(bx0 + 8, by + 22, m * v.s, 4);
+    x.font = '700 12px sans-serif'; x.textAlign = 'left'; x.fillText(n0(m) + ' m / ' + n0(m * M2FT) + ' ft', bx0 + 8, by + 11);
   }
 
   /* ------------------------------------------------------------------ the Go to menu: My home at the top */
@@ -571,11 +571,11 @@
     var css = el('style'); css.id = 'gps-css'; css.textContent = CSS; document.head.appendChild(css);
   }
   var CSS = [
-    '.gp-chip{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 14px;border-radius:12px;background:rgba(10,26,52,.9);border:1px solid rgba(255,211,77,.7);pointer-events:auto}',
+    '.gp-chip{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 136px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 14px;border-radius:12px;background:rgba(10,26,52,.9);border:1px solid rgba(255,211,77,.7);pointer-events:auto}',
     '.gp-chip[hidden],.gp-map[hidden]{display:none}',
     '.gp-ct{display:flex;flex-direction:column;min-width:0}.gp-ct b{font:800 16px/1.15 var(--display,"Barlow Condensed",sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gp-ct small{font-size:13px;color:#ffd34d}',
     '.gp-cx{min-width:36px;min-height:36px;border:0;border-radius:9px;background:#2b4b7c;color:#fff;font-size:16px;cursor:pointer}',
-    '.gp-bar{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 74px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}',
+    '.gp-bar{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 184px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}',
     '.gp-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(10,26,52,.86);color:#fff;font:800 15px/1 var(--display,"Barlow Condensed",sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3)}',
     '.gp-b kbd{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#ffd34d;color:#1b1d22;font:800 14px/1 var(--mono,monospace)}',
     '.gp-zoom{position:absolute;right:calc(max(16px,env(safe-area-inset-right)) + 128px);top:calc(max(12px,env(safe-area-inset-top)) + 56px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}',
@@ -600,7 +600,7 @@
     '.gp-taxi{background:#ffd34d;color:#1b1d22}.gp-note{font-size:12.5px;color:#b8cdea}',
     '.gp-mz{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}',
     '@media (max-width:700px){.gp-side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:40vh;border-radius:14px 14px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}.gp-mz{bottom:calc(40vh + 12px)}',
-    ' .gp-bar{top:calc(max(12px,env(safe-area-inset-top)) + 70px)}.gp-zoom{right:calc(max(16px,env(safe-area-inset-right)) + 104px)}.gp-chip{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}}'
+    ' .gp-bar{top:calc(max(12px,env(safe-area-inset-top)) + 160px)}.gp-zoom{right:calc(max(16px,env(safe-area-inset-right)) + 104px)}.gp-chip{top:calc(max(12px,env(safe-area-inset-top)) + 150px)}}'
   ].join('\n');
   window.MTPGps = {goTo: goTo, goHome: goHome, setDest: setDest, clear: clearDest, openMap: openMap, closeMap: closeMap, canRoute: canRoute,
     atMyDoor: atMyDoor, door: door, inOwnHome: inOwnHome, wantOwn: wantOwn, enterOwn: enterOwn, mini: mini, miniR: function () { return G.miniR; },
