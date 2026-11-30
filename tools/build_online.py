@@ -69,6 +69,10 @@ s = sub(s, "return{scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,"
         "rayDoor:r=>{if(WORLD&&W3.hallHit&&INTS.mayor&&W3.hallHit(r))return'mayor';if(WORLD&&W3.hospHit&&W3.hospHit(r))return'hosp';"
         "if(WORLD&&FIRE.hit&&isOpen('w_fire')&&FIRE.hit(r))return'fire';if(WORLD&&W3.homeHit&&INTS.home&&isOpen('w_res')&&W3.homeHit(r))return'home';return null}},"
         "scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,")
+# multiplayer (src/online/players.js): the MID people loader and builder from inside make3D (other players' avatars
+# are made exactly like the city's people, so people_anim.js animates them and swaps the nearest to HD)
+s = sub(s, "return{__on:{", "return{__pl:{job:typeof jobScene==='function'?jobScene:null,person:typeof personJob==='function'?personJob:null,"
+        "ok:()=>!!(X&&X.ld&&X.SUc)},__on:{")
 js = rd("online.js")
 assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end
@@ -76,5 +80,8 @@ walk = rd("walk.js")
 assert "</script" not in walk.lower()
 s = s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + walk + "</script></body></html>"
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
+players = rd("players.js")  # other players in the city (Supabase Realtime), after walk.js
+assert "</script" not in players.lower()
+s = s[:-len("</body></html>")] + "<script>" + players + "</script></body></html>"
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))
