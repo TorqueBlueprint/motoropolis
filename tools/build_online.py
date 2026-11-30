@@ -103,6 +103,10 @@ spec = {k: [v["hp"], v["kg"], v["drive"], v.get("asp", "NA"), v["vtop"]] for k, 
 econ = rd("econ.js")
 assert "</script" not in econ.lower() and econ.count("/*@@SPECS@@*/null") == 1
 econ = econ.replace("/*@@SPECS@@*/null", json.dumps(spec, separators=(",", ":")), 1)
+# multiplayer (src/online/players.js): the MID people loader and builder from inside make3D (other players' avatars
+# are made exactly like the city's people, so people_anim.js animates them and swaps the nearest to HD)
+s = sub(s, "return{__on:{", "return{__pl:{job:typeof jobScene==='function'?jobScene:null,person:typeof personJob==='function'?personJob:null,"
+        "ok:()=>!!(X&&X.ld&&X.SUc)},__on:{")
 js = rd("online.js")
 assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end
@@ -126,5 +130,8 @@ for t in (items, needs, gps):
 s = (s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + econ + "</script><script>" + walk + "</script><script>" + items
      + "</script><script>" + needs + "</script><script>" + gps + "</script></body></html>")
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
+players = rd("players.js")  # other players in the city (Supabase Realtime), after walk.js
+assert "</script" not in players.lower()
+s = s[:-len("</body></html>")] + "<script>" + players + "</script></body></html>"
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))

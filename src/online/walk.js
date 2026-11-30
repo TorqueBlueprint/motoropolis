@@ -652,6 +652,8 @@
         setTimeout(function () { if (!FP.on) { res(false); return; } lastSaved = ''; save(true); setTimeout(function () { res(true); }, 700); }, wait);
       });
     },
+    /* read-only pose for players.js (multiplayer): feet position in scene units, the interior (or null), its scale */
+    pose: function () { return FP.on ? {x: P.x, y: P.y, z: P.z, yaw: P.yaw, place: inside, door: door ? {x: door.x, z: door.z} : null, k: SC.k, paused: !!FP.paused} : null; },
     // test hooks (?mock=1 on localhost): teleport, enter, state
     _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
       enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, scale: function () { return {k: +SC.k.toFixed(3), src: SC.src, auto: SC.auto == null ? null : +SC.auto.toFixed(3), ppl: SC.ppl, eye: +EYE.toFixed(2)}; }, setScale: setScale, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
