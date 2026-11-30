@@ -7,7 +7,7 @@
 
 | Question | Decision |
 |---|---|
-| Wear | **Parts last forever.** No wear, no breakdowns caused by items. |
+| Wear | **Car parts wear, slowly** (owner: not so fast that players can't do anything). **Clothes and furniture never wear.** |
 | Who fits parts | **Bolt-on parts: anyone, in their own garage. Advanced parts (real mechanical work): only a mechanic.** A player mechanic is paid for the labour; an NPC mechanic at the Repair Shop is the fallback, at a higher price. |
 | Food and drink | **Two bars, Food and Drink.** Players need to carry food and drink in their inventory; eating and drinking keeps energy up. |
 
@@ -87,7 +87,8 @@ Labour: a player mechanic sets their own price within 40–90 TC/h; the NPC mech
 |---|---|---|
 | Basic toolbox | needed for any DIY fit | 25 TC |
 | Garage shelf | +10 garage slots | 60 TC |
-| Engine oil 5 L / 1.3 gal | cosmetic for now (no wear) | 15 TC |
+| Engine oil 5 L / 1.3 gal | oil change: slows engine-part wear by half for 1,000 km / 620 mi | 15 TC |
+| Service kit | +50% condition on a bolt-on part, DIY | 15 TC |
 
 **Clothing (Clothing shop, later)**: tops, trousers, shoes, caps, jackets, 5–60 TC. Cosmetic only.
 
@@ -112,13 +113,21 @@ Collectibles (events, milestones) and furniture come later (section 8).
 * **Mechanic fit:** take the car to the Repair Shop and create a work order with the part. A player mechanic on shift accepts it, does a short timed job (real time = labour hours ÷ 6, e.g. a 5 h turbo job takes 50 min) and is paid. If no player accepts within 15 min, the NPC mechanic does it at the NPC rate.
 * Fitted parts change the car's numbers (power, weight, grip, shift time). The **drag strip** uses them, so a tuned WRX beats a stock one. Rules: power gains multiply, capped at +60% over stock; stage 2 requires stage 1, intake and exhaust.
 * Parts stay with the car when the car is sold, or can be removed first.
-* Parts last forever (owner decision).
+* **Wear (owner decision: car parts wear, slowly; clothes do not).**
+  * Every fitted part has a condition from 100% to 0%. It drops with use, never with time offline:
+    * driving: -1% per 150 km / 93 mi;
+    * drag runs: -0.5% per run (nitrous: -1% per shot);
+    * tyres wear 3× faster than other parts; drag radials 5×.
+  * A regular player (about 30 km / 19 mi and 10 runs per play day) loses about 5–7% a day, so a part lasts **2–3 weeks of play** (tyres about a week).
+  * 100–40%: full effect. Below 40% the gain shrinks in step with the condition and the garage shows a warning. At 0% the part stops giving anything (the car runs as stock) but never strands the player.
+  * **Repair** at the Repair Shop (mechanic, player or NPC) brings a part back to 100% for 30% of its price plus labour (tyres can't be repaired, only replaced). Bolt-on parts can also be serviced at home with a service kit (15 TC, +50%).
+  * Stock parts don't wear (a car can always drive).
 
 ## 6. Money flow
 
 * **Earn:** salary, labour as a mechanic, commissions in shops (salespeople), selling items and cars on the market, drag races with prizes, scrapping cars at the junkyard (used parts).
 * **Spend:** food and drink, fuel, parts, labour, clothing, garage shelves, house rent, market fees.
-* **Sinks** (to fight inflation, since parts don't wear): food and drink, fuel, a **5% market fee**, the 5% labour fee, NPC labour, nitrous refills, and later cosmetics and furniture.
+* **Sinks** (to fight inflation): part repairs and replacement tyres, food and drink, fuel, a **5% market fee**, the 5% labour fee, NPC labour, nitrous refills, and later cosmetics and furniture.
 
 ## 7. Market (phase 2)
 
