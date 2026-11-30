@@ -34,7 +34,7 @@
  "Architect": "p_office_worker",
  "Lawyer": "p_office_worker",
  "Judge": "p_office_worker",
- "Inspector": "p_office_worker",
+ "Inspector": "p_detective",
  "Reporter": "p_news_reporter",
  "Newspaper Vendor": "p_news_reporter",
  "Market Vendor": "p_christmas_market_vendor",
