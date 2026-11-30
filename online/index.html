@@ -11411,6 +11411,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-ov[hidden]{display:none}',
     '.iv-dlg{width:min(760px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:14px 16px 16px;border-radius:16px;background:#0d2650;border:1px solid rgba(140,190,255,.4);box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden}',
     '.iv-head{display:flex;align-items:center;gap:12px}',
+    '.iv-head,.iv-needs,.iv-tabs,.iv-msg{flex:none}',
     '.iv-head h2{margin:0;flex:1;font:800 24px/1 var(--display,"Barlow Condensed",sans-serif);letter-spacing:.03em;text-transform:uppercase}',
     '.iv-bal{font:700 18px/1 var(--mono,monospace);color:#ffd34d;white-space:nowrap}',
     '.iv-x{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#b8cdea;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}',
@@ -11466,9 +11467,11 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.05)}',
     '.iv-row .iv-ctx{flex:1 1 200px}',
     '.iv-row .iv-cond{flex:0 0 110px}',
+    '.iv-shoprow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;flex-wrap:nowrap}',
+    '.iv-shoprow .iv-sel{width:150px}',
     '.iv-shoprow.off{opacity:.62}',
     '.iv-price{font:700 15px/1 var(--mono,monospace);color:#ffd34d;white-space:nowrap}',
-    '.iv-buy{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}',
+    '.iv-buy{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto}',
     '.iv-qty{min-width:22px;text-align:center;font:700 15px/1 var(--mono,monospace)}',
     '.iv-stock{color:#9fb6d8;font-size:12.5px;white-space:nowrap}',
     '.iv-car{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(140,190,255,.25)}',
@@ -11484,7 +11487,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-slot{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04)}',
     '.iv-slot.warn{background:rgba(255,91,79,.12);box-shadow:inset 3px 0 0 #ff5b4f}',
     '.iv-slotn{min-width:0}',
-    '.iv-slotk{display:inline-block;width:86px;font:700 11.5px/1 var(--display,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#9fb6d8}',
+    '.iv-slotk{display:inline-block;width:100px;font:700 11.5px/1 var(--display,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#9fb6d8}',
     '.iv-slotn b{font:700 14.5px/1.2 var(--display,sans-serif);letter-spacing:.02em}',
     '.iv-slotn small{display:block;font-size:12px}',
     '.iv-oil{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:#cfdcf0}',
@@ -11492,7 +11495,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-psec>p{margin:0;font-size:13.5px;color:#cfdcf0}',
     '.iv-pbtn{width:100%;background:#2b4b7c;color:#fff}',
     '@media (max-width:640px){.iv-ov{padding:0;place-items:end stretch}.iv-dlg{width:100%;max-height:92vh;max-height:92dvh;border-radius:18px 18px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))}',
-    '.iv-needs{grid-template-columns:1fr}.iv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.iv-slot{grid-template-columns:minmax(0,1fr) 92px}.iv-slot .iv-acts{grid-column:1/-1}.iv-grid{grid-template-columns:1fr}.iv-buy{margin-left:0;width:100%}}'
+    '.iv-shoprow{grid-template-columns:26px minmax(0,1fr) auto}.iv-shoprow .iv-buy,.iv-shoprow>.iv-stock{grid-column:1/-1}.iv-shoprow .iv-sel{flex:1;width:auto}.iv-needs{grid-template-columns:1fr}.iv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.iv-slot{grid-template-columns:minmax(0,1fr) 92px}.iv-slot .iv-acts{grid-column:1/-1}.iv-slotk{display:block;width:auto;margin-bottom:2px}.iv-grid{grid-template-columns:1fr}.iv-buy{margin-left:0;width:100%}}'
   ].join('\n');
 
   // ------------------------------------------------------------------ boot
@@ -11630,7 +11633,8 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     '.iv-hbtn[hidden]{display:none}',
     '.iv-hbtn kbd{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#ffd34d;color:#1b1d22;font:800 13px/1 var(--mono,monospace)}',
     '.iv-hctx{background:#ff7a1a;color:#1a1205}',
-    '@media (max-width:560px){.iv-hud{width:170px;top:calc(max(12px,env(safe-area-inset-top)) + 62px)}}'
+    /* phones: above the joystick, clear of the toast at the top */
+    '@media (max-width:560px){.iv-hud{width:170px;top:auto;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 250px)}.iv-hud .iv-hbtns{order:-1}}'
   ].join('\n');
 
   window.MTPNeeds = {view: view, walkMul: walkMul, beat: beat, pending: function () { return pending; }};

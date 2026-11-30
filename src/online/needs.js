@@ -109,7 +109,8 @@
     '.iv-hbtn[hidden]{display:none}',
     '.iv-hbtn kbd{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#ffd34d;color:#1b1d22;font:800 13px/1 var(--mono,monospace)}',
     '.iv-hctx{background:#ff7a1a;color:#1a1205}',
-    '@media (max-width:560px){.iv-hud{width:170px;top:calc(max(12px,env(safe-area-inset-top)) + 62px)}}'
+    /* phones: above the joystick, clear of the toast at the top */
+    '@media (max-width:560px){.iv-hud{width:170px;top:auto;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 250px)}.iv-hud .iv-hbtns{order:-1}}'
   ].join('\n');
 
   window.MTPNeeds = {view: view, walkMul: walkMul, beat: beat, pending: function () { return pending; }};
