@@ -33,7 +33,8 @@
   const post=(t,k)=>(HP.cr||[]).find(c=>c.t===t&&c.k===k)||{t,k,n:null,real:false};
   const shown=c=>c&&c.n&&!hid(c.n)?c.n:null;
   const WS=t=>`Comment WORKSHOP ${t.toUpperCase()}`;
-  const who=(c,fb)=>shown(c)||(c&&c.n?fb:fb);   // a hidden resident shows as their role only
+  // a hidden resident shows as their role only
+  const who=(c,fb)=>shown(c)||(c&&c.n?fb:fb);
   // ---------- atlases: static (signs, posters, livery) and live (boards, screens) ----------
   const SA=bizAtlas({street:[0,0,1024,704],dummy:[1024,0,512,704],aid:[1536,0,512,704],side:[0,704,1024,640],rear:[1024,704,512,576],front:[1536,704,512,128],hand:[1536,832,512,448],
    clear:[1024,1280,512,128],ticket:[1536,1280,256,256],screen:[1792,1280,256,160],tri:[0,1344,1024,160],speed:[1024,1408,512,256],dsk:[1792,1440,256,96],target:[1536,1536,128,128],
