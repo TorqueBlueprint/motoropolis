@@ -77,7 +77,7 @@
   }
 
   // ------------------------------------------------------------------ state
-  var D = {loaded: false, loading: false, err: '', needs: null, balance: 0, storage: {pocket: 4, trunk: 6}, items: [], cars: [], at: 0};
+  var D = {loaded: false, loading: false, err: '', needs: null, balance: 0, storage: {pocket: 10, trunk: 6}, items: [], cars: [], at: 0};
   function itemsAt(loc, car) { return D.items.filter(function (i) { return i.location === loc && (car == null ? !i.car_id : i.car_id === car); }); }
   function findItem(id) { for (var i = 0; i < D.items.length; i++) if (D.items[i].id === id) return D.items[i]; return null; }
   function carParts(car) {
@@ -147,7 +147,7 @@
     var bal = function () { var o = online(); return o ? o.get().balance : 0; };
     var spend = function (n, ref) { var o = online(); if (bal() < n) throw new Error('Not enough TC: this costs ' + n + ' TC and you have ' + bal() + ' TC.'); if (o && o.mockSpend) o.mockSpend(n, ref); };
     var nid = 1, id = function () { return 'm' + (nid++); };
-    var S = {needs: {food: 62, drink: 31, boost: 0, boost_until: null}, storage: {pocket: 4, fridge: 12, garage: 20, wardrobe: 30, trunk: 6, shelves: 0},
+    var S = {needs: {food: 62, drink: 31, boost: 0, boost_until: null}, storage: {pocket: 10, fridge: 12, garage: 20, wardrobe: 30, trunk: 6, shelves: 0},
       items: [], cars: [{id: 'car1', glb: 'wrxsti', rim: 19, usage: {km: 412, runs: 37, oil_km_left: 640}, parts: {}}]};
     var add0 = function (item_id, qty, loc, car, cond, uses) {
       var r = {id: id(), item_id: item_id, qty: qty, uses: uses != null ? uses : (BY[item_id].uses || 1), location: loc, car_id: car || null, condition: cond == null ? 100 : cond};

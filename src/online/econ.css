@@ -121,3 +121,4 @@
   .ec-ctx{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 236px);right:max(16px,env(safe-area-inset-right))}
 }
 @media (prefers-reduced-motion:no-preference){.ec-buy,.ec-qb,.ec-row button{transition:transform .08s}.ec-buy:not([disabled]):active,.ec-qb:active,.ec-row button:not([disabled]):active{transform:translateY(2px)}}
+.ec-tab[hidden]{display:none}

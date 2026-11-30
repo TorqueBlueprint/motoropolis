@@ -153,3 +153,27 @@ After applying on the test project: open `/online/`, sign in, apply for a job, c
 and promotions), then open **Dealership / Garage / Home / Wallet** from the account panel. The demo
 (`?mock=1&mockstate=linked`) shows the same screens with local data. Tunable numbers live in `public.econ_config`
 (registration %, buy-back, deposit days, eviction days, missed days for managers, promotion days).
+
+## Owner test fixes 1 (branch `wip-online-fix1`)
+
+Migration `20261201000400_online_fix1_pocket_address_taxi.sql` (after the econ 0001xx and items 0002xx files):
+- **Pocket 10 slots** (`items_cap`, `my_items`); the car trunk stays 6.
+- **Addresses**: `player_homes.addr_kind` (`flat` / `house`) + `addr_no`, unique per kind, filled by a BEFORE trigger on
+  every home change and backfilled. Flats (starter room, studio, flats, penthouse) are in the Maple Grove apartment
+  blocks 4-6 (64 flats each: 4 faces x 4 doors x 4 floors; blocks 1-3 are the channel residents' flats); House and Villa
+  get a Maple Grove house plot (no channel resident lives in those). The number starts from a hash of the player id and
+  takes the first free one; moving between two homes of the same kind keeps the address. Pools: `econ_config`
+  `addr_flat_pool` (192) and `addr_house_pool` (119); when full, numbers go past the pool and the page shares a door.
+- **Taxi home** (money sink): `taxi_home(p_metres, p_x, p_z)` charges `taxi_base` 5 TC + `taxi_per_100m` 0.5 TC per started
+  100 m of the route (max `taxi_max_m` 3000 m), ledger kind `taxi`, the fare goes to `city_treasury`, and the saved
+  position becomes the home door.
+
+Page (`src/online/gps.js`, hooks in `tools/build_online.py`): a "Home of <name>" sign at the player's door; walking up to it
+offers **Enter my home** (the player's own home: newest car in the garage, fridge, parts). The **Go to** menu has a
+**My home** row. While walking: **M** / Map button = full-screen city map (click a place or anywhere = GPS destination,
+A* route on the road graph, drawn on the map, the minimap and as arrows on the ground, "You have arrived"), **Go home**
+button, minimap zoom +/-. Cars are bought only inside the Dealership; at home the shortcut is **My garage** (no shop tabs).
+Resident homes no longer show the player's car or the garage button, and the fridge / garage shelves / DIY parts work only
+in the player's own home (the walk saves `home_visit` as the place inside a resident's home).
+
+Local check: as above, then `supabase/tests/online_fix1_tests.sql` (prints `ALL FIX1 TESTS PASSED`; throw-away database only).

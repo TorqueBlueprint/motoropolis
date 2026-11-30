@@ -21,7 +21,7 @@ Each item instance has an owner, a location and a state. Nothing exists only on 
 | `garage` (home) | car parts, tools, tyres | 20 slots, shelves can be upgraded |
 | `wardrobe` (home) | clothes, accessories | 30 slots |
 | `trunk` (owned car) | anything small, carried around | 6 slots |
-| `pocket` (player) | food, drink, phone-sized items | 4 slots |
+| `pocket` (player) | food, drink, phone-sized items | 10 slots (was 4; owner test 1 Dec, migration 20261201000400) |
 | `installed` (a car) | fitted parts, one per car slot | per car |
 | `market` | listed for sale (locked) | - |
 

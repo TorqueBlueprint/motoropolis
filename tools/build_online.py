@@ -65,7 +65,9 @@ s = sub(s, "function placeCam(){", "function placeCam(){if(window.__ONFP&&window
 # (and no floating city labels / "click to step inside" pills over the first-person view; walk.js has its own prompt)
 s = sub(s, "clearRect(0,0,HUDW,HUDH);drawLabels();if(XMAS)XMS.labels();", "clearRect(0,0,HUDW,HUDH);if(!(window.__ONFP&&window.__ONFP.on)){drawLabels();if(XMAS)XMS.labels()}")
 s = sub(s, "return{scene,frame,reset,resize,cam,renderer,camera,enterIn,exitIn,",
-        "return{__on:{T,CITY,WORLD,cur:()=>cur,curKey:()=>{if(mode!=='in')return null;for(const k in INTS)if(INTS[k]===cur)return k;return null},open:k=>!!MS[k]&&isOpen(k),has:k=>!!INTS[k],"
+        "return{__on:{T,CITY,WORLD,cur:()=>cur,bld:()=>({B,list:buildings}),ms:k=>!!MS[k],isOpen:k=>!!MS[k]&&isOpen(k),"
+        "built:()=>({apart:Math.min(CITY.slots.apart.length,3+Math.floor((subs||0)/12)),suburb:Math.min(CITY.slots.suburb.length,20+Math.floor((subs||0)*1.2))}),"
+        "curKey:()=>{if(mode!=='in')return null;for(const k in INTS)if(INTS[k]===cur)return k;return null},open:k=>!!MS[k]&&isOpen(k),has:k=>!!INTS[k],"
         "doorAt:(px,py,m)=>{if(XMAS&&typeof XMS!=='undefined'&&XMS.santaRect){const sr=XMS.santaRect;if(px>=sr[0]-m&&px<=sr[1]+m&&py>=sr[2]-m&&py<=sr[3]+m)return'santa'}"
         "if(inKiosk(px,py,4+m))return'news';if(inLotB(B.oficina,px,py,m))return'oficina';if(isOpen('lavagem')&&inLotB(B.lavagem,px,py,m))return'lavagem';"
         "if(isOpen('reboques')&&inLotB(B.reboques,px,py,m))return'reboques';const bb=buildings.find(b=>inLotB(b,px,py,m));return bb&&INTS[bb.type]?bb.type:null},"
@@ -79,6 +81,22 @@ s = sub(s, "const cm=P.model,car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.
         "car=carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:om&&og.colour||P.car,m:cm||{}},{hd:1});HM.og=om?og.key:'';")
 s = sub(s, "isBuilt:()=>HM.built&&HM.who===wantName()",
         "isBuilt:()=>HM.built&&HM.who===wantName()&&(HM.og||'')===((window.MTPEcon&&(MTPEcon.homeCar()||{}).key)||'')")
+# the player's own home (src/online/gps.js, wip-online-fix1): home.js builds it when HM.want is '@me' (window.__ONME() gives
+# the name, the address label and a seed for the look), the resident's model is hidden there, and window.__ONHM lets
+# walk.js / gps.js pick which home the interior shows. Residents' homes are unchanged.
+s = sub(s, "const wantName=()=>{const A=homeAssign();", "const wantName=()=>{if(HM.want==='@me'&&window.__ONME)return'@me';const A=homeAssign();")
+s = sub(s, "const n=wantName(),a=n?homeAssign().by[n]:null,P=homeParams(n||''),hh=hhash(n||'');HM.who=n;HM.n=n;HM.a=a;",
+        "const n0=wantName(),ME=n0==='@me'?window.__ONME():null,n=ME?ME.name:n0,a=ME?ME.a:n?homeAssign().by[n]:null,P=homeParams(ME?ME.seed:n||''),"
+        "hh=hhash(ME?ME.seed:n||'');HM.who=n0;HM.n=n;HM.a=a;HM.me=ME;")
+s = sub(s, "const homeAddr=a=>a.kind==='house'", "const homeAddr=a=>a.lbl?a.lbl:a.kind==='house'")
+s = sub(s, "function paintPerson(n,a,P){const j=n?jobOf(n):null,", "function paintPerson(n,a,P){const j=HM.me?HM.me.job:n?jobOf(n):null,")
+s = sub(s, "HM.p.userData.share=1;HM.p.userData.animRole='home';", "HM.p.userData.share=1;HM.p.visible=!HM.me;HM.p.userData.animRole='home';")
+s = sub(s, "function labelsHome(){const m=HM.p,n=HM.n;if(m){", "function labelsHome(){const m=HM.p,n=HM.n;if(m&&m.visible){")
+s = sub(s, "`INSIDE RIVERSIDE HEIGHTS · HOME OF ${hshort(n,18).toUpperCase()}`", "`INSIDE ${a&&a.lbl?a.lbl:'RIVERSIDE HEIGHTS'} · HOME OF ${hshort(n,18).toUpperCase()}`")
+s = sub(s, "UIX.homeOf=n=>{", "window.__ONHM={want:n=>{HM.want=n},getWant:()=>HM.want,who:()=>HM.who};UIX.homeOf=n=>{")
+# the Go to menu: "My home" at the top of the Places and People tabs (gps.js window.__ONGOTO)
+s = sub(s, "if(tab==='jobs')jobs();else if(tab==='people')return people();else places()}",
+        "if(tab==='jobs')jobs();else if(tab==='people'){const i=people();if(window.__ONGOTO)window.__ONGOTO(body,tab);return i}else{places();if(window.__ONGOTO)window.__ONGOTO(body,tab)}}")
 # drag-strip specs for the dealership cards: {glb: [hp, kg, drive, aspiration, top km/h]}
 spec = json.load(open(os.path.join(ROOT, "src", "data", "cars", "drag_specs.json"), encoding="utf-8"))
 spec = {k: [v["hp"], v["kg"], v["drive"], v.get("asp", "NA"), v["vtop"]] for k, v in spec.items() if isinstance(v, dict) and "hp" in v}
@@ -102,10 +120,11 @@ rims_json = json.dumps(json.load(open(os.path.join(ROOT, "src", "data", "online"
 assert items.count("/*@@RIMS@@*/null") == 1
 items = items.replace("/*@@RIMS@@*/null", rims_json)
 needs = rd("needs.js")
-for t in (items, needs):
+gps = rd("gps.js")
+for t in (items, needs, gps):
     assert "</script" not in t.lower()
 s = (s[:-len("</body></html>")] + rd("online.html") + "<script>" + js + "</script><script>" + econ + "</script><script>" + walk + "</script><script>" + items
-     + "</script><script>" + needs + "</script></body></html>")
+     + "</script><script>" + needs + "</script><script>" + gps + "</script></body></html>")
 os.makedirs(os.path.join(ROOT, "online"), exist_ok=True)
 open(os.path.join(ROOT, "online", "index.html"), "w", encoding="utf-8").write(s)
 print("online/index.html built", len(s))

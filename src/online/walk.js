@@ -48,6 +48,7 @@
   var FP = {on: false, place: placeCam, paused: false};
   window.__ONFP = FP;
   var inside = null, door = null;   // interior type while inside; door = {x, z, yaw} where we went in
+  var own = false, nearOwn = false; /* inside / near the player's own home (gps.js: the address door), not a resident's */
   var keys = {}, joy = {x: 0, y: 0, id: null}, look = {id: null, x: 0, y: 0}, runT = false;
   var candT = 0, candAt = {x: 1e9, z: 1e9, root: null};
   var near = null, nearT = 0, saveT = 0, lastSaved = '', lastSaveAt = 0, raf = 0, last = 0;
@@ -262,7 +263,9 @@
   // ------------------------------------------------------------------ doors / interiors
   function findDoor() {
     near = null;
-    if (inside) { setPrompt('Leave ' + (NAMES[inside] || 'the building'), 'Leave'); return; }
+    nearOwn = false;
+    if (inside) { setPrompt('Leave ' + (inside === 'home' && own ? 'my home' : NAMES[inside] || 'the building'), 'Leave'); return; }
+    if (window.MTPGps && window.MTPGps.atMyDoor(P.x, P.z) && ON.has('home')) { near = 'home'; nearOwn = true; setPrompt('Enter my home', 'Enter'); return; }
     var t = ON.doorAt(P.x * 10, P.z * 10, 30);
     if (!t) { // the city-wide buildings with their own hit boxes (City Hall, hospital, fire station, homes): a 6 m reach ahead
       for (var a = -1; a <= 1 && !t; a++) {
@@ -278,10 +281,12 @@
   function useDoor() {
     if (!FP.on) return;
     if (inside) { leave(); return; }
-    if (near) enter(near);
+    if (near) enter(near, nearOwn);
   }
-  function enter(t) {
+  function enter(t, mine) {
     if (!ON.has(t) || R3.mode() === 'in') return;
+    own = t === 'home' && !!mine;
+    if (own && window.__ONHM) window.__ONHM.want('@me');
     door = {x: P.x, z: P.z, yaw: P.yaw, y: P.y};
     inside = t; R3.enterIn(t); candT = 0; nW = nF = 0;
     var wait = function () { // after the fade: stand in the room near the city camera's usual spot, facing in
@@ -317,7 +322,7 @@
   }
   function leave(noFade) {
     if (!inside) return;
-    inside = null; nW = nF = 0; candT = 0;
+    inside = null; own = false; nW = nF = 0; candT = 0;
     measureScale('city');
     if (R3.mode() === 'in') R3.exitIn();
     if (door) { P.x = door.x; P.z = door.z; P.yaw = door.yaw + Math.PI; P.y = door.y; P.vy = 0; P.ground = true; door = null; }
@@ -356,7 +361,7 @@
     if (!FP.on && !force) return;
     var o = online(), st = o && o.get(); if (!st) return;
     var pos = inside && door ? door : P;  // inside a building: the door we came in by (+ which building)
-    var d = {p_x: +pos.x.toFixed(2), p_z: +pos.z.toFixed(2), p_yaw: +(((P.yaw % 6.2832) + 6.2832) % 6.2832).toFixed(3), p_place: inside || null};
+    var d = {p_x: +pos.x.toFixed(2), p_z: +pos.z.toFixed(2), p_yaw: +(((P.yaw % 6.2832) + 6.2832) % 6.2832).toFixed(3), p_place: place()};
     var sig = JSON.stringify(d); if (sig === lastSaved) return;
     if (st.mock) { try { localStorage.setItem(LSKEY, JSON.stringify({x: d.p_x, z: d.p_z, yaw: d.p_yaw, place: d.p_place})); lastSaved = sig; } catch (e) { /* ignore */ } return; }
     if (!st.token) return;
@@ -399,7 +404,7 @@
     syncCityCam();
     try { R3.resize(); } catch (e) { /* ignore */ }
     var place = pos && typeof pos.place === 'string' && pos.place ? pos.place : null;
-    if (place && ON.has(place)) setTimeout(function () { if (FP.on) enter(place); }, 500);
+    if (place && ON.has(place)) setTimeout(function () { if (FP.on) enter(place, place === 'home'); }, 500);
     if (first) toast(sp.train ? 'Welcome to Motoropolis — you arrived by train' : 'Welcome to Motoropolis — you arrived at the central plaza');
     else toast(place ? 'Welcome back — you were inside ' + (NAMES[place] || 'a building') : 'Welcome back — right where you left off');
     lastSaved = ''; saveT = first ? 1 : 15; findDoor(); hud(1);
@@ -487,6 +492,9 @@
     raf = requestAnimationFrame(tick);
   }
   /* a menu (inventory, shop) is open over the walk: stop moving and free the mouse; on close, take the mouse back */
+  /* the place saved with the position and seen by items.js: 'home' only in the player's own home ('home_visit' in a
+     resident's), so the fridge, the garage shelves and DIY parts work only at home */
+  function place() { return inside === 'home' && !own ? 'home_visit' : inside || null; }
   function hold(on) {
     if (!FP.on) return;
     FP.held = !!on; keys = {}; joy.id = null; look.id = null;
@@ -548,7 +556,7 @@
     if (!inside) drawMap();
   }
   function drawMap() {
-    var c = ui.map, x = c.getContext('2d'), W = c.width, S = W / 2 / 160, C = ON.CITY; // 160 m radius
+    var c = ui.map, x = c.getContext('2d'), W = c.width, S = W / 2 / (window.MTPGps ? window.MTPGps.miniR() : 160), C = ON.CITY; /* 160 m radius (gps.js: zoom) */
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, W);
     x.save(); x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.2832); x.clip();
     x.fillStyle = 'rgba(14,32,60,.82)'; x.fillRect(0, 0, W, W);
@@ -562,6 +570,7 @@
     });
     if (C.rail && ON.open('w_train')) { x.strokeStyle = '#8a7a62'; x.lineWidth = 3; x.setLineDash([6, 4]); x.beginPath(); C.rail.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.stroke(); x.setLineDash([]); }
     x.restore();
+    if (window.MTPGps) window.MTPGps.mini(x, W, S, P);   /* route, places, destination (gps.js) */
     x.fillStyle = '#ffd34d'; x.strokeStyle = '#1b1d22'; x.lineWidth = 3;
     x.beginPath(); x.moveTo(W / 2, W / 2 - 16); x.lineTo(W / 2 + 11, W / 2 + 12); x.lineTo(W / 2, W / 2 + 6); x.lineTo(W / 2 - 11, W / 2 + 12); x.closePath(); x.stroke(); x.fill();
     // north marker on the rim
@@ -616,7 +625,16 @@
   window.MTPWalk = {start: start, stop: stop, active: function () { return FP.on; },
     /* for items.js / needs.js: where the player is (interior type or null), a pause without the pause card while a menu
        is open (hold), the toast, and whether input is paused */
-    where: function () { return FP.on ? inside : null; }, hold: hold, toast: function (t) { if (ui.toast) toast(t); },
+    where: function () { return FP.on ? place() : null; }, hold: hold, toast: function (t) { if (ui.toast) toast(t); },
+    /* gps.js: where the player stands (inside: the door they came in by), and the taxi ride home */
+    pos: function () { return FP.on ? {x: P.x, z: P.z, yaw: P.yaw, inside: inside, own: own, door: door && {x: door.x, z: door.z}} : null; },
+    teleport: function (x, z, yaw) {
+      if (!FP.on) return false;
+      if (inside) leave(true);
+      P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; P.vy = 0; P.ground = true;
+      candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); syncCityCam(); lastSaved = ''; findDoor();
+      return true;
+    },
     paused: function () { return !!(FP.paused || FP.held); },
     /* the server checks the saved place for shop / home actions: save the current place as soon as the server's 5 s
        rate limit allows; resolves with true once sent */

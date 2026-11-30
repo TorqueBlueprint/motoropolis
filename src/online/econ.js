@@ -254,7 +254,7 @@
     [['new', 'Dealership'], ['used', 'Used lot'], ['garage', 'Garage'], ['home', 'Homes'], ['wallet', 'Wallet']].forEach(function (t) {
       var b = el('button', 'ec-tab', t[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.tab = t[0];
       b.addEventListener('click', function () { E.tab = t[0]; msg(''); paint(); D.body.scrollTop = 0; });
-      D.tabs.append(b);
+      D.tabs.append(b); D['tab_' + t[0]] = b;
     });
     D.msg = el('p', 'ec-msg'); D.msg.hidden = true; D.msg.setAttribute('aria-live', 'polite');
     D.body = el('div', 'ec-body');
@@ -276,8 +276,13 @@
     if (!t) { D.msg.hidden = true; D.msg.textContent = ''; return; }
     D.msg.hidden = false; D.msg.textContent = t; D.msg.className = 'ec-msg' + (kind ? ' ' + kind : '');
   }
-  function open(tab) {
-    build(); if (tab) E.tab = tab;
+  /* where a car can be bought: inside the dealership (stand) only. At home the dialog is "My garage" (owned cars,
+     homes, wallet) and has no shop tabs. o.scope: 'home' (the in-room shortcut in the player's own home) */
+  function inStand() { return roomKey() === 'stand'; }
+  function open(tab, o) {
+    build(); E.scope = o && o.scope || null;
+    if (E.scope === 'home' && (tab === 'new' || tab === 'used')) tab = 'garage';
+    if (tab) E.tab = tab;
     var c = core(); if (c && c.closePanel) c.closePanel();
     if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { /* ignore */ } }
     D.root.hidden = false; msg(''); paint();
@@ -346,7 +351,8 @@
     if (!D || D.root.hidden) { paintCtx(); return; }
     var c = core();
     D.bal.textContent = signedIn() ? tc(balance()) : '';
-    D.tabs.querySelectorAll('.ec-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === E.tab)); b.tabIndex = b.dataset.tab === E.tab ? 0 : -1; });
+    D.tabs.querySelectorAll('.ec-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === E.tab)); b.tabIndex = b.dataset.tab === E.tab ? 0 : -1;
+      b.hidden = E.scope === 'home' && (b.dataset.tab === 'new' || b.dataset.tab === 'used'); });
     D.title.textContent = {new: 'Dealership', used: 'Used car lot', garage: 'My garage', home: 'Homes', wallet: 'Wallet'}[E.tab];
     D.body.textContent = '';
     if (!c) return;
@@ -357,13 +363,25 @@
     ({new: paintNew, used: paintUsed, garage: paintGarage, home: paintHomes, wallet: paintWallet})[E.tab]();
   }
   function intro(t) { D.body.append(el('p', 'ec-intro', t)); }
+  /* outside the dealership the lists are a catalogue: a note and a GPS shortcut instead of Buy */
+  function standNote() {
+    if (inStand()) return;
+    var box = el('div', 'ec-cur'); box.append(el('p', null, 'Cars are bought inside the Dealership. Walk in (or step inside it from the map) to buy; here you can browse.'));
+    var g = window.MTPGps;
+    if (g && g.canRoute && g.canRoute()) {
+      var b = el('button', 'ec-link', 'Set GPS to the Dealership'); b.type = 'button';
+      b.addEventListener('click', function () { close(); g.goTo('stand'); }); box.append(b);
+    }
+    D.body.append(box);
+  }
   function paintNew() {
     intro('New cars at the Season 1 price. Registration + plates (3%, min 40 TC) is added to every purchase. No loans: pay in full.');
+    standNote();
     var ul = el('ul', 'ec-list');
     E.cars.filter(function (c) { return c.sale === 'new'; }).forEach(function (car) {
       var fee = regFee(car.price), tot = car.price + fee;
       ul.append(carRow(car.name, car.ref_label && car.ref_label !== car.name ? 'Priced as: ' + car.ref_label : '', specLine(car.glb), [badge(CLS[car.cls] || car.cls)],
-        tc(car.price), '+ ' + tc(fee) + ' reg. · ' + daysHint(tot), 'Buy', function () { askBuy(car, 'New', car.price); }, false, car.paintable ? null : '#c9c3b5'));
+        tc(car.price), '+ ' + tc(fee) + ' reg. · ' + daysHint(tot), inStand() ? 'Buy' : 'At the dealership', function () { askBuy(car, 'New', car.price); }, !inStand(), car.paintable ? null : '#c9c3b5'));
     });
     D.body.append(ul);
     D.body.append(el('h3', 'ec-h3', 'City auctions · later this season'));
@@ -377,13 +395,14 @@
   }
   function paintUsed() {
     intro('Today\'s used lot (' + lisbonToday() + ', Lisbon). The stock changes every day and is the same for everyone. Price = list price × condition.');
+    standNote();
     var ul = el('ul', 'ec-list');
     E.lot.forEach(function (u) {
       var car = carBy(u.glb) || {glb: u.glb, name: u.name, ref_label: '', paintable: u.paintable, cls: u.cls};
       var fee = regFee(u.price);
       ul.append(carRow(car.name, COND_NOTE[u.condition] + ' · list ' + tc(u.ref_price), specLine(u.glb),
         [badge(u.condition, 'c-' + u.condition.toLowerCase()), badge(CLS[car.cls] || car.cls)],
-        tc(u.price), '+ ' + tc(fee) + ' reg. · ' + daysHint(u.price + fee), 'Buy', function () { askBuy(car, u.condition, u.price); }));
+        tc(u.price), '+ ' + tc(fee) + ' reg. · ' + daysHint(u.price + fee), inStand() ? 'Buy' : 'At the dealership', function () { askBuy(car, u.condition, u.price); }, !inStand()));
     });
     if (!E.lot.length) ul.append(el('li', 'ec-empty', 'The lot is empty today.'));
     D.body.append(ul);
@@ -394,7 +413,7 @@
     ask({title: 'Buy the ' + car.name + '?', sub: cond === 'New' ? 'New, from the dealership' : cond + ' condition, from the used lot',
       colours: car.paintable && signedIn(), rows: [['Price', tc(price)], ['Registration + plates', tc(fee)]], total: price + fee,
       hint: daysHint(price + fee) + '.', note: note || (car.paintable ? null : 'This model keeps its factory paint.'), ok: 'Buy for ' + tc(price + fee),
-      go: function (colour) { if (note) { msg(note, 'err'); return; } buyCar(car, cond, colour, price); }});
+      go: function (colour) { if (note) { msg(note, 'err'); return; } if (!inStand()) { msg('Go inside the Dealership to buy a car.', 'err'); return; } buyCar(car, cond, colour, price); }});
   }
   function paintGarage() {
     var lim = carLimit();
@@ -411,8 +430,12 @@
       ul.append(el('li', 'ec-empty', 'No cars yet. The cheapest first car is on the used lot (from 780 TC + registration).'));
     }
     D.body.append(ul);
-    var b = el('button', 'ec-more', 'Go to the dealership'); b.type = 'button'; b.addEventListener('click', function () { E.tab = E.mine.length ? 'new' : 'used'; paint(); });
-    D.body.append(b);
+    if (E.scope !== 'home') {
+      var b = el('button', 'ec-more', inStand() ? 'Buy a car' : 'See the dealership\'s cars'); b.type = 'button'; b.addEventListener('click', function () { E.tab = E.mine.length ? 'new' : 'used'; paint(); });
+      D.body.append(b);
+    }
+    var hint = window.MTPItems ? 'Parts, tools and car care: open your inventory (I) at home, Garage tab.' : '';
+    if (hint && E.scope === 'home') D.body.append(el('p', 'ec-hint', hint));
   }
   function paintHomes() {
     var cur = E.home && houseBy(E.home.house_code), st = starter(), back = homeBack();
@@ -544,7 +567,7 @@
     }
     var g = el('div', 'ec-quick');
     var h = E.home && houseBy(E.home.house_code);
-    [['new', 'Dealership', 'Buy a car'], ['garage', 'Garage', E.mine.length + ' of ' + carLimit() + ' spaces'],
+    [['new', 'Dealership', inStand() ? 'Buy a car' : 'Browse cars'], ['garage', 'Garage', E.mine.length + ' of ' + carLimit() + ' spaces'],
       ['home', 'Home', h ? (E.home.tenure === 'own' ? 'Own: ' : 'Rent: ') + h.name : 'Starter room'], ['wallet', 'Wallet', 'History']].forEach(function (q) {
       var b = el('button', 'ec-qb'); b.type = 'button'; b.append(el('b', null, q[1]), el('small', null, q[2]));
       b.addEventListener('click', function () { open(q[0]); }); g.append(b);
@@ -571,7 +594,8 @@
   var ctxKey = null;
   function paintCtx() {
     if (!D) build();
-    var k = roomKey(), show = (signedIn() || isMock()) && (k === 'stand' || (k === 'home' && signedIn()));
+    var k = roomKey(); if (k === 'home' && !ownHome()) k = 'visit';
+    var show = (signedIn() || isMock()) && (k === 'stand' || (k === 'home' && signedIn()));
     if (!show) { D.ctx.hidden = true; ctxKey = null; return; }
     if (k !== ctxKey) {
       ctxKey = k; D.ctx.textContent = '';
@@ -581,10 +605,17 @@
     }
     D.ctx.hidden = !D.root.hidden;
   }
-  function ctxOpen() { var k = roomKey(); open(k === 'home' ? 'garage' : E.mine.length || balance() >= 3100 ? 'new' : 'used'); }
-  /* the car shown in the home garage (build_online.py hooks home.js): the newest owned car (every player has a home) */
+  function ctxOpen() {
+    var k = roomKey();
+    if (k === 'home') { if (ownHome()) open('garage', {scope: 'home'}); return; }
+    if (k === 'stand') open(E.mine.length || balance() >= 3100 ? 'new' : 'used');
+  }
+  /* inside the player's own home (gps.js sets the home interior to the player's address), not a resident's */
+  function ownHome() { var g = window.MTPGps; return !!(g && g.inOwnHome && g.inOwnHome()); }
+  /* the car shown in the player's own home garage (build_online.py hooks home.js): the newest owned car. Residents'
+     homes keep their own car. */
   function homeCar() {
-    if (!E.mine.length) return null;
+    var g = window.MTPGps; if (!E.mine.length || !(g && g.wantOwn && g.wantOwn())) return null;
     var c = E.mine[E.mine.length - 1];
     return {glb: c.glb, colour: c.colour, key: c.id + ':' + c.glb + ':' + (c.colour || '')};
   }
@@ -599,6 +630,6 @@
     });
   }
   window.MTPEcon = {load: load, panel: panel, open: open, close: close, label: ledgerLabel, claimText: claimText, onMockClaim: onMockClaim,
-    homeCar: homeCar, money: tc, state: function () { return E; }};
+    homeCar: homeCar, money: tc, state: function () { return E; }, inStand: inStand, ownHome: ownHome};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
