@@ -43,7 +43,7 @@ Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 20, bottom: -20}); 
 const cam = new T.PerspectiveCamera(35, innerWidth / innerHeight, .1, 200);
 
 const ANIMS = makeAnims(T, {url: '../assets/people/anims/mixamo_lib.glb', loader: ld});
-const [_, ...models] = await Promise.all([ANIMS.load(), ...CHARS.map(c => ld.loadAsync('../assets/people/' + c + '.glb'))]);
+const [_, ...models] = await Promise.all([ANIMS.load(), ...CHARS.map(c => ld.loadAsync('../assets/people/mid/' + c + '.glb'))]);
 
 // instance like the game does (SkeletonUtils clone, scaled to 1.8 m, feet on y=0) - arms are left in the bind pose
 function makePerson(i) {
