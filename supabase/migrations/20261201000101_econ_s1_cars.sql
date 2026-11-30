@@ -1,31 +1,40 @@
 -- Motoropolis Online - Season 1 economy (2/4): owned cars, the NPC used lot, buy_car / sell_car.
 -- New cars: the S1 price, any day. Used cars: the NPC used lot, the same daily stock for everyone (price x condition:
 -- Concours 1.15, Good 1.0, Fair 0.8, Rough 0.65). Every purchase pays registration + plates (3%, min 40 TC) to the
--- city treasury. Selling = the NPC dealer buys the car back at its fair used value (draft section 4.3):
+-- city treasury. Selling = the NPC dealer buys the car back at its fair used value (approved):
 --   value = price paid x value factor x 0.70
 --   value factor: modern cars bought new lose 15% on first resale, then 1% per 1,000 km / 620 mi, floor 45%;
---                 classics (cls 'classic') lose only 0.5% per 1,000 km / 620 mi, floor 70%.
--- How many cars a player may own = garage slots of their home + 1 street parking spot (econ_config).
--- No loans: the wallet check (balance >= 0) still aborts any purchase the player cannot pay.
+--                 classics (cls 'classic') keep their value except 0.5% per 1,000 km / 620 mi, floor 70%.
+-- A car needs a garage slot at the player's home (no street parking). No loans: the wallet check (balance >= 0)
+-- still aborts any purchase the player cannot pay.
+--
+-- player_cars is shared with wip-items (migrations 000200+), which creates a minimal (id uuid, owner, glb, created_at)
+-- table if it runs first. So: create if missing with the same key, then add the economy columns if missing.
 
 create table if not exists public.player_cars (
-  id bigserial primary key,
+  id uuid primary key default gen_random_uuid(),
   owner uuid not null references public.profiles(id) on delete cascade,
-  glb text not null references public.car_catalog(glb),
-  colour text check (colour is null or colour ~ '^#[0-9a-f]{6}$'),   -- null = factory paint (models that keep their texture)
-  condition text not null check (condition in ('New','Concours','Good','Fair','Rough')),
-  km real not null default 0 check (km >= 0),                         -- driven in game (later phases); kilometres
-  price_paid int not null check (price_paid > 0),                     -- car price, without registration
-  fee_paid int not null default 0 check (fee_paid >= 0),              -- registration + plates
-  bought_at timestamptz not null default now()
+  glb text not null,
+  created_at timestamptz not null default now()
 );
+alter table public.player_cars add column if not exists colour text check (colour is null or colour ~ '^#[0-9a-f]{6}$');   -- null = factory paint
+alter table public.player_cars add column if not exists condition text not null default 'Good' check (condition in ('New','Concours','Good','Fair','Rough'));
+alter table public.player_cars add column if not exists km real not null default 0 check (km >= 0);           -- kilometres driven in game
+alter table public.player_cars add column if not exists price_paid int not null default 0 check (price_paid >= 0);   -- car price, without registration
+alter table public.player_cars add column if not exists fee_paid int not null default 0 check (fee_paid >= 0);       -- registration + plates
+alter table public.player_cars add column if not exists bought_at timestamptz not null default now();
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.player_cars'::regclass and conname = 'player_cars_glb_catalog_fk') then
+    alter table public.player_cars add constraint player_cars_glb_catalog_fk foreign key (glb) references public.car_catalog(glb);
+  end if;
+end $$;
 create index if not exists player_cars_owner_idx on public.player_cars (owner);
 alter table public.player_cars enable row level security;
 drop policy if exists player_cars_select_own on public.player_cars;
 create policy player_cars_select_own on public.player_cars for select to authenticated using (owner = (select auth.uid()));
 revoke all on public.player_cars from anon, authenticated;
 grant select on public.player_cars to authenticated;
-revoke all on sequence public.player_cars_id_seq from anon, authenticated;
 
 -- the paint colours a player can pick (src/data/cars/colors.json, the city's traffic palette)
 create or replace function public.car_palette() returns text[]
@@ -39,8 +48,8 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- the NPC used lot of a Lisbon day: each used model shows up in some conditions (about 40% of the pairs), the
--- same for everyone, stock is not limited. The two cheapest classics are always there in Rough condition, so a
--- day-1 player always has a first car to save for (Rough MX-5 / 323i: 780 TC).
+-- same for everyone, stock is not limited. The two cheapest models are always there in Rough condition, so a
+-- day-1 player always has a first car to save for.
 create or replace function public.used_lot(p_day date default null)
 returns table (glb text, name text, condition text, price int, ref_price int, paintable boolean, cls text)
 language sql stable security definer set search_path = '' as $$
@@ -52,7 +61,7 @@ language sql stable security definer set search_path = '' as $$
   where c.sale = 'used'
     and ((('x' || substr(md5(d.day::text || ':' || c.glb || ':' || k.cond), 1, 8))::bit(32)::int & 2147483647) % 100 < 40
          or (c.glb in ('miata', 'sedan98') and k.cond = 'Rough'))
-  order by c.price, k.o
+  order by 4, k.o
 $$;
 
 -- what the dealer pays for one car right now
@@ -73,18 +82,38 @@ begin
   return greatest(1, floor(p_car.price_paid * f * public.econ_num('npc_buyback')))::int;
 end $$;
 
--- how many cars this player may own (home garage + street parking); plpgsql so it may name player_homes (next file)
+-- how many cars this player may own = the garage slots of their home (plpgsql: player_homes is in the next file)
 create or replace function public.car_limit(p_uid uuid) returns int
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  return public.econ_num('street_parking_spots')::int
-       + coalesce((select h.garage_slots from public.player_homes ph join public.house_catalog h on h.code = ph.house_code
+  return coalesce((select h.garage_slots from public.player_homes ph join public.house_catalog h on h.code = ph.house_code
                    where ph.user_id = p_uid), 0);
+end $$;
+
+-- the dealer buys back every car above p_keep (most recently bought first) and pays the player; used when a player is
+-- moved to a smaller home they did not choose (eviction to the starter room). Returns how many cars were sold.
+create or replace function public.cars_force_sell(p_uid uuid, p_keep int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  pc public.player_cars;
+  v int;
+  n int := 0;
+  sold jsonb := '[]'::jsonb;
+begin
+  for pc in select * from public.player_cars where owner = p_uid order by bought_at desc, id offset greatest(0, p_keep) loop
+    v := public.car_buyback(pc);
+    delete from public.player_cars where id = pc.id;
+    insert into public.ledger (user_id, amount, kind, ref) values (p_uid, v, 'car_sale', 'car:' || pc.id || ':' || pc.glb);
+    sold := sold || jsonb_build_object('glb', pc.glb, 'amount', v);
+    n := n + 1;
+  end loop;
+  if n > 0 then insert into public.econ_events (user_id, kind, detail) values (p_uid, 'cars_sold', jsonb_build_object('cars', sold)); end if;
+  return n;
 end $$;
 
 -- the signed-in player's cars with the dealer's offer for each
 create or replace function public.my_cars()
-returns table (id bigint, glb text, name text, colour text, condition text, km real, price_paid int, fee_paid int,
+returns table (id uuid, glb text, name text, colour text, condition text, km real, price_paid int, fee_paid int,
                bought_at timestamptz, sell_value int)
 language sql stable security definer set search_path = '' as $$
   select pc.id, pc.glb, c.name, pc.colour, pc.condition, pc.km, pc.price_paid, pc.fee_paid, pc.bought_at, public.car_buyback(pc)
@@ -107,7 +136,7 @@ declare
   fee int;
   n int;
   lim int;
-  car_id bigint;
+  car_id uuid;
 begin
   if uid is null then raise exception 'not signed in'; end if;
   select balance into bal from public.wallets where user_id = uid for update;   -- one money action at a time per player
@@ -133,7 +162,7 @@ begin
   select count(*) into n from public.player_cars where owner = uid;
   lim := public.car_limit(uid);
   if n >= lim then
-    raise exception 'no room for another car (% of % spaces used): sell a car or move to a home with a bigger garage', n, lim;
+    raise exception 'no free garage slot (% of % used): sell a car or move to a home with a bigger garage', n, lim;
   end if;
   fee := greatest(public.econ_num('car_registration_min'), round(price * public.econ_num('car_registration_pct')))::int;
   if bal < price + fee then
@@ -149,7 +178,7 @@ begin
     'price', price, 'fee', fee, 'balance', bal);
 end $$;
 
-create or replace function public.sell_car(p_car_id bigint) returns jsonb
+create or replace function public.sell_car(p_car_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
@@ -169,7 +198,7 @@ begin
 end $$;
 
 revoke all on function public.car_palette(), public.car_condition_mult(text), public.used_lot(date),
-  public.car_buyback(public.player_cars), public.car_limit(uuid), public.my_cars(),
-  public.buy_car(text, text, text), public.sell_car(bigint) from public, anon, authenticated;
+  public.car_buyback(public.player_cars), public.car_limit(uuid), public.cars_force_sell(uuid, int), public.my_cars(),
+  public.buy_car(text, text, text), public.sell_car(uuid) from public, anon, authenticated;
 grant execute on function public.car_palette(), public.used_lot(date) to anon, authenticated;
-grant execute on function public.my_cars(), public.buy_car(text, text, text), public.sell_car(bigint) to authenticated;
+grant execute on function public.my_cars(), public.buy_car(text, text, text), public.sell_car(uuid) to authenticated;

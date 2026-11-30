@@ -159,7 +159,7 @@ begin
     'next_at', ((today + 1)::timestamp at time zone 'Europe/Lisbon'));
 end $$;
 
--- daily job: managers/CEOs who missed 3 days lose the post; rent from players who did not play; evictions
+-- daily job: managers/CEOs who missed 3 days lose the post (rent is never charged for days without playing)
 create or replace function public.econ_daily() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -167,7 +167,6 @@ declare
   lim int := public.econ_num('mgr_missed_days')::int;
   r record;
   n int := 0;
-  ev int;
 begin
   for r in
     select e.user_id, today - coalesce(e.last_claim, (e.tier_since at time zone 'Europe/Lisbon')::date) - 1 as missed
@@ -178,8 +177,7 @@ begin
     perform public.career_demote(r.user_id, r.missed);
     n := n + 1;
   end loop;
-  ev := public.rent_sweep();
-  return jsonb_build_object('demoted', n, 'evicted', ev);
+  return jsonb_build_object('demoted', n);
 end $$;
 
 revoke all on function public.career_promote(uuid), public.career_demote(uuid, int), public.econ_daily() from public, anon, authenticated;

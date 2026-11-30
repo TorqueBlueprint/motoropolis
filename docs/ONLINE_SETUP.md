@@ -135,8 +135,18 @@ Migrations, in order: `20261201000100_econ_s1_catalogs.sql` (settings `econ_conf
 rent collection and eviction), `…000103_econ_s1_careers.sql` (S1 salaries, Senior/Manager/CEO posts, new `claim_salary`,
 daily job `econ_daily` via pg_cron at 00:10 UTC).
 
+Rules (owner, 1 Dec 2026): every player always has a home, at least the **starter room** (10 TC per played day, no deposit,
+garage for 1 car, fridge 6, shelves 10, wardrobe 10), given to new sign-ups by a trigger and backfilled for existing players.
+Rent is charged only on played days (salary claim / move-in day); 14 unpaid played days = back to the starter room
+(deposit kept, debt cleared) and the dealer buys back, at the normal buy-back price, the cars that no longer fit. A car
+needs a garage slot at home; moving by choice to a garage that is too small is refused. Moving home in one step gives back
+the old deposit, or sells the old owned home to the city (70%). Registration 3% (min 40 TC), buy-back 70% (modern cars
+-15% on first resale, classics keep value), deposit 7 days. Item storage sizes go to `public.items_set_home` (wip-items)
+when that function exists, at every home change and at every salary claim (so the branches can be applied in any order).
+
 Local check (plain Postgres 16, not Supabase): load `supabase/tests/local_supabase_stub.sql`, then every migration in order
-(drop the `create extension pg_cron` line of migration 0004), then `supabase/tests/econ_s1_tests.sql` (prints `ALL TESTS PASSED`).
+(drop the `create extension pg_cron` line of migration 0004), then `supabase/tests/econ_s1_tests.sql` with
+`psql -v mode=econ` (or `econ_items` / `items_econ` when the wip-items migrations are loaded too); it prints `ALL TESTS PASSED`.
 The test file inserts fake users and test money (`adjust` rows): run it only on a throw-away database, never on the test project.
 
 After applying on the test project: open `/online/`, sign in, apply for a job, collect the salary (the message shows rent

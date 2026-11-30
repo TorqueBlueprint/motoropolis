@@ -20,28 +20,30 @@
 
   /* demo copy of the server catalogs (?mock=1 only; the real numbers come from car_catalog / house_catalog) */
   var MOCK_CARS = [
-    ['miata', 'Mazda MX-5 Miata (NA)', '1989 Japanese roadster 1.6 (MX-5 NA)', 1200, 'used', 'classic', 0, 0], ['sedan98', 'BMW 323i (E46)', '1998 German sedan (E39 5 Series class)', 1200, 'used', 'used', 0, 0],
+    ['miata', 'Mazda MX-5 Miata (NA)', '1989 Japanese roadster 1.6 (MX-5 NA)', 1200, 'used', 'classic', 0, 0], ['sedan98', 'BMW 323i (E46)', '1999 BMW 323i (E46), used', 700, 'used', 'used', 0, 0],
     ['rwd24', 'Subaru BRZ (ZD8)', 'Japanese RWD coupe 2.4 (GR86 / BRZ)', 3100, 'new', 'entry', 0, 1], ['wrxsti', '2018 Japanese AWD turbo sedan 2.5', '2018 Japanese AWD turbo sedan 2.5 (WRX STI)', 3000, 'used', 'used', 0, 1],
     ['ae86', 'Toyota Sprinter Trueno (AE86)', '1983 Japanese hatchback 1.6 (AE86)', 3500, 'used', 'classic', 0, 0], ['evo9', 'Mitsubishi Lancer Evolution IX', '2006 Japanese rally sedan AWD (Evo IX)', 4000, 'used', 'used', 0, 1],
-    ['hothatch', 'Honda Civic Type R (FL5)', 'Hot hatch 2.0 turbo (Golf R / Type R class)', 4500, 'new', 'mid', 0, 1], ['offroad', 'Ford Ranger Raptor', 'Off-road pickup V6 (Tacoma TRD Pro class)', 5200, 'new', 'mid', 0, 1],
+    ['hothatch', 'Honda Civic Type R (FL5)', 'Hot hatch 2.0 turbo (Golf R / Type R class)', 4500, 'new', 'mid', 0, 1], ['offroad', 'Ford Ranger Raptor', 'Ford Ranger Raptor (US MSRP)', 5600, 'new', 'mid', 0, 1],
     ['r32', 'Nissan Skyline GT-R (R32)', '1989 Japanese AWD coupe 2.6 (Skyline GT-R R32)', 6000, 'used', 'classic', 0, 1], ['viper', 'Dodge Viper RT/10', '1992 American V10 roadster (Viper RT/10)', 6000, 'used', 'classic', 0, 0],
     ['challenger', 'Dodge Challenger SRT Super Stock', '2020 American muscle coupe (Hellcat class)', 7200, 'new', 'upper', 0, 1], ['fastback65', '1965 Ford Mustang Fastback', '1965 American fastback V8 (Mustang K-code)', 7500, 'used', 'classic', 0, 1],
-    ['sport3', 'BMW M3 (G80)', 'German sport sedan 3.0 (M3 class)', 7800, 'new', 'upper', 0, 1], ['mach1', 'Ford Mustang Mach 1', '1969 Mustang Mach 1 (428 CJ)', 9000, 'used', 'classic', 0, 0],
-    ['coupe85', 'BMW M3 (E30)', '1985 German coupe 2.3 (E30 M3 class)', 9500, 'used', 'classic', 0, 1], ['sportsaloon', 'Porsche Panamera Sport Turismo', 'Sport saloon 4-door (M5 / E63 class)', 11000, 'new', 'upper', 0, 1],
+    ['sport3', 'BMW M3 (G80)', 'German sport sedan 3.0 (M3 class)', 7800, 'new', 'upper', 0, 1], ['f150raptor', 'Ford F-150 Raptor', 'Ford F-150 Raptor (US MSRP)', 8000, 'new', 'upper', 0, 1], ['mach1', 'Ford Mustang Mach 1', '1969 Mustang Mach 1 (428 CJ)', 9000, 'used', 'classic', 0, 0],
+    ['coupe85', 'BMW M3 (E30)', '1985 German coupe 2.3 (E30 M3 class)', 9500, 'used', 'classic', 0, 1], ['sportsaloon', 'Porsche Panamera Sport Turismo', 'Porsche Panamera 4 Sport Turismo (MSRP)', 11500, 'new', 'upper', 0, 1],
     ['jgt98', 'Toyota Supra Turbo (A80)', '1998 Japanese GT 3.0 turbo (Supra Mk4 Turbo)', 11000, 'used', 'classic', 0, 1], ['charger', '1970 Dodge Charger R/T (blown)', '1970 American muscle car V8 supercharged', 13000, 'used', 'classic', 0, 0],
     ['v8sport', 'Chevrolet Corvette Sting Ray (C2)', '1963 American coupe V8 (split-window class)', 15000, 'used', 'classic', 0, 1], ['saloon90', 'Mercedes-Benz 190E 2.5-16 Evo II', '1990 Evo sedan 2.5 (190E Evo class)', 15000, 'used', 'classic', 0, 1],
     ['rearturbo', 'Porsche 911 GT2 (997)', 'German rear-engine turbo coupe (911 class)', 16000, 'new', 'super', 0, 1], ['etype', 'Jaguar E-Type V12 Roadster (S3)', '1961 British roadster (E-Type S1)', 16000, 'used', 'classic', 0, 0],
     ['midv10', 'Audi R8 V10 performance', 'Mid-engine supercar V10 (R8 V10 class)', 21000, 'new', 'super', 0, 1], ['awd99', 'Nissan Skyline GT-R (R34)', '1999 Japanese AWD coupe (Skyline GT-R R34)', 22000, 'used', 'classic', 0, 1],
     ['urus', 'Lamborghini Urus', 'Italian super SUV V8 (Urus)', 24000, 'new', 'super', 0, 0], ['huracan', 'Lamborghini Huracán', 'Lamborghini Huracán', 26000, 'new', 'super', 0, 0],
-    ['svj', 'Lamborghini Aventador SVJ', 'Italian V12 supercar (Aventador SVJ)', 51500, 'auction', 'hyper', 5, 0], ['gt12', 'Ferrari 599 GTB Fiorano', 'Italian GT V12 (599 GTO)', 59000, 'auction', 'hyper', 3, 1],
+    ['svj', 'Lamborghini Aventador SVJ', 'Italian V12 supercar (Aventador SVJ)', 51500, 'auction', 'hyper', 5, 0], ['gt12', 'Ferrari 599 GTB Fiorano', 'Ferrari 599 GTB Fiorano (used market value)', 22000, 'used', 'super', 0, 1],
     ['p1', 'McLaren P1', 'British hybrid hypercar (P1)', 76000, 'auction', 'hyper', 2, 0], ['venom', 'Hennessey Venom F5', 'American twin-turbo V8 hypercar (Venom F5)', 84000, 'auction', 'hyper', 1, 1],
     ['amgone', 'Mercedes-AMG ONE', 'German F1-engine hypercar (AMG ONE)', 92000, 'auction', 'hyper', 1, 0], ['f40', 'Ferrari F40', '1987 Italian twin-turbo supercar (F40)', 95500, 'auction', 'hyper', 1, 0]
   ];
-  var MOCK_HOUSES = [['shared_room', 'Shared room', 10, null, 0], ['studio', 'Studio', 20, 11500, 1], ['flat1', '1-bed flat', 35, 21500, 1], ['flat2', '2-bed flat + garage', 60, 35000, 2],
-    ['house', 'House + 2-car garage', 110, 60000, 2], ['villa', 'Villa + 4-car garage', null, 150000, 4], ['penthouse', 'Penthouse', 250, 250000, 3]];
+  /* code, name, rent/day, buy price, garage cars, fridge, garage shelves, wardrobe, starter */
+  var MOCK_HOUSES = [['room', 'Starter room', 10, null, 1, 6, 10, 10, 1], ['studio', 'Studio', 20, 11500, 1, 12, 20, 30], ['flat1', '1-bed flat', 35, 21500, 2, 12, 20, 30],
+    ['flat2', '2-bed flat + garage', 60, 35000, 2, 12, 30, 40], ['house', 'House + 2-car garage', 110, 60000, 2, 16, 40, 50], ['villa', 'Villa + 4-car garage', null, 150000, 4, 20, 60, 80],
+    ['penthouse', 'Penthouse', 250, 250000, 3, 16, 40, 60]];
 
   var E = {ready: false, offline: false, cars: [], houses: [], lot: [], mine: [], home: null, ledger: [], events: [], emp: null,
-    cfg: {car_registration_pct: 0.03, car_registration_min: 40, street_parking_spots: 1, rent_deposit_days: 7, npc_buyback: 0.7, first_resale_drop: 0.15, house_buyback: 0.7},
+    cfg: {car_registration_pct: 0.03, car_registration_min: 40, rent_deposit_days: 7, rent_evict_days: 14, npc_buyback: 0.7, first_resale_drop: 0.15, house_buyback: 0.7},
     tab: 'new', busy: false, mockSeq: 1};
 
   function core() { return window.MTPOnline && window.MTPOnline.core || null; }
@@ -73,7 +75,16 @@
     var p = myPay(), base = p || 100, d = Math.ceil(total / base);
     return '≈ ' + n0(d) + ' day' + (d === 1 ? '' : 's') + (p ? ' of your pay (' + tc(p) + '/day)' : ' of junior pay (~100 TC/day)');
   }
-  function carLimit() { var h = E.home && houseBy(E.home.house_code); return (E.cfg.street_parking_spots || 1) + (h ? h.garage_slots : 0); }
+  function carLimit() { var h = E.home && houseBy(E.home.house_code); return h ? h.garage_slots : 0; }
+  function starter() { for (var i = 0; i < E.houses.length; i++) if (E.houses[i].starter) return E.houses[i]; return null; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  /* what leaving the current home gives back: a rented home's deposit, an owned home's sale to the city (70%) */
+  function homeBack() {
+    if (!E.home) return 0;
+    if (E.home.tenure === 'own') return Math.floor((E.home.price_paid || 0) * E.cfg.house_buyback);
+    var h = houseBy(E.home.house_code);
+    return Math.max(0, (E.home.deposit || 0) - (E.home.owed_days || 0) * (h ? h.rent_day || 0 : 0));
+  }
   function specLine(glb) {
     var s = SPEC && SPEC[glb]; if (!s) return '';
     return n0(s[0]) + ' hp · ' + kglb(s[1]) + ' · ' + s[2] + (s[3] === 'T' ? ' · Turbo' : s[3] === 'S' ? ' · Supercharged' : '') + ' · top ' + kmhmph(s[4]);
@@ -82,8 +93,9 @@
   /* ------------------------------------------------------------------ mock data */
   function mockInit() {
     if (E.mockDone) return; E.mockDone = true;
-    E.cars = MOCK_CARS.map(function (r, i) { return {glb: r[0], name: r[1], ref_label: r[2], price: r[3], sale: r[4], cls: r[5], units_s1: r[6] || null, paintable: !!r[7], sort: i}; });
-    E.houses = MOCK_HOUSES.map(function (r, i) { return {code: r[0], name: r[1], rent_day: r[2], buy_price: r[3], garage_slots: r[4], sort: i}; });
+    E.cars = MOCK_CARS.map(function (r, i) { return {glb: r[0], name: r[1], ref_label: r[2], price: r[3], sale: r[4], cls: r[5], units_s1: r[6] || null, paintable: !!r[7], sort: i}; })
+      .sort(function (a, b) { return a.price - b.price || a.sort - b.sort; });
+    E.houses = MOCK_HOUSES.map(function (r, i) { return {code: r[0], name: r[1], rent_day: r[2], buy_price: r[3], garage_slots: r[4], fridge: r[5], shelves: r[6], wardrobe: r[7], starter: !!r[8], sort: i}; });
     var day = lisbonToday(), h = 0; for (var i = 0; i < day.length; i++) h = (h * 31 + day.charCodeAt(i)) >>> 0;
     E.lot = [];
     E.cars.filter(function (c) { return c.sale === 'used'; }).forEach(function (c, k) {
@@ -93,10 +105,11 @@
       });
     });
     E.lot.sort(function (a, b) { return a.price - b.price; });
-    E.mine = []; E.home = null; E.events = []; E.ready = true;
+    E.mine = []; E.events = []; E.ready = true;
+    E.home = {house_code: 'room', tenure: 'rent', deposit: 0, owed_days: 0, last_rent_day: null, since: new Date().toISOString()};   /* everyone starts in the starter room */
     var s = S();
     if (s.user && s.profile && s.profile.yt_title) { /* the "linked" demo player: a few days in, a rented studio and a rough first car */
-      E.home = {house_code: 'studio', tenure: 'rent', deposit: 140, paid_through: day, since: new Date(Date.now() - 2 * 864e5).toISOString()};
+      E.home = {house_code: 'studio', tenure: 'rent', deposit: 140, owed_days: 0, last_rent_day: day, since: new Date(Date.now() - 2 * 864e5).toISOString()};
       E.mine = [{id: 1, glb: 'miata', name: 'Mazda MX-5 Miata (NA)', colour: null, condition: 'Rough', km: 412, price_paid: 780, fee_paid: 40, bought_at: new Date(Date.now() - 864e5).toISOString(), sell_value: 546}];
       E.emp = {job_code: s.job && s.job.job_code, days_worked: 8, xp: 800, last_claim: day};
       var now = Date.now(), add = [[-140, 'deposit', 'deposit:studio', 2.2], [-20, 'rent', 'studio:d..d', 2.19], [-780, 'car', 'car:1:miata', 1.3], [-40, 'fee', 'registration:1:miata', 1.29],
@@ -123,8 +136,8 @@
   function onMockClaim() {
     if (!E.home || E.home.tenure !== 'rent') return '';
     var h = houseBy(E.home.house_code), day = lisbonToday();
-    if (!h || E.home.paid_through === day || balance() < h.rent_day) return '';
-    mockLedger(-h.rent_day, 'rent', h.code + ':' + day); E.home.paid_through = day;
+    if (!h || !h.rent_day || E.home.last_rent_day === day || balance() < h.rent_day) return '';
+    mockLedger(-h.rent_day, 'rent', h.code + ':' + day + ':1d'); E.home.last_rent_day = day;
     return ' Rent: -' + tc(h.rent_day) + '.';
   }
 
@@ -148,7 +161,7 @@
     ]).then(function (r) {
       var bad = r.filter(function (x) { return x && x.error; })[0];
       if (bad) throw bad.error;
-      if (r[0]) E.cars = r[0].data || [];
+      if (r[0]) E.cars = (r[0].data || []).sort(function (a, b) { return a.price - b.price || a.sort - b.sort; });
       if (r[1]) E.houses = r[1].data || [];
       if (r[2]) { (r[2].data || []).forEach(function (q) { E.cfg[q.key] = Number(q.value); }); E.cfgDone = true; }
       E.lot = r[3].data || []; E.mine = r[4].data || []; E.home = r[5].data || null; E.ledger = r[6].data || [];
@@ -189,36 +202,38 @@
       return 'Sold the ' + c.name + ' to the dealer for ' + tc(c.sell_value) + '.';
     });
   }
+  function moveMock(code, tenure, dep, price) {
+    var back = homeBack();
+    if (back) mockLedger(back, E.home.tenure === 'own' ? 'house_sale' : 'refund', (E.home.tenure === 'own' ? 'home:' : 'deposit:') + E.home.house_code);
+    E.home = {house_code: code, tenure: tenure, deposit: dep, price_paid: price, owed_days: 0, last_rent_day: tenure === 'rent' ? lisbonToday() : null, since: new Date().toISOString()};
+  }
+  function fits(h) { return E.mine.length <= h.garage_slots; }
   function rentHouse(h) {
-    var dep = h.rent_day * E.cfg.rent_deposit_days;
-    act('rent_house', {p_code: h.code}, function () { return 'Welcome home! You rent the ' + h.name + '. Rent is collected with your daily salary.'; }, function () {
-      var back = E.home && E.home.tenure === 'rent' ? E.home.deposit : 0;
-      if (balance() + back < dep + h.rent_day) { msg('Not enough TC: moving in costs ' + tc(dep + h.rent_day) + '.', 'err'); return ''; }
-      if (back) mockLedger(back, 'refund', 'deposit');
-      mockLedger(-dep, 'deposit', 'deposit:' + h.code); mockLedger(-h.rent_day, 'rent', h.code);
-      E.home = {house_code: h.code, tenure: 'rent', deposit: dep, paid_through: lisbonToday(), since: new Date().toISOString()};
+    var dep = h.starter ? 0 : h.rent_day * E.cfg.rent_deposit_days;
+    act('rent_house', {p_code: h.code}, function () { return 'Welcome home! You rent the ' + h.name + '. Rent is collected on the days you play.'; }, function () {
+      if (balance() + homeBack() < dep + h.rent_day) { msg('Not enough TC: moving in costs ' + tc(dep + h.rent_day) + '.', 'err'); return ''; }
+      moveMock(h.code, 'rent', dep, 0);
+      if (dep) mockLedger(-dep, 'deposit', 'deposit:' + h.code);
+      mockLedger(-h.rent_day, 'rent', h.code + ':' + lisbonToday() + ':1d');
       return 'Welcome home! You rent the ' + h.name + '.';
     });
   }
   function buyHouse(h) {
     act('buy_house', {p_code: h.code}, function () { return 'The ' + h.name + ' is yours. No more rent!'; }, function () {
-      var back = E.home && E.home.tenure === 'rent' ? E.home.deposit : 0;
-      if (balance() + back < h.buy_price) { msg('Not enough TC: this home costs ' + tc(h.buy_price) + '.', 'err'); return ''; }
-      if (back) mockLedger(back, 'refund', 'deposit');
+      if (balance() + homeBack() < h.buy_price) { msg('Not enough TC: this home costs ' + tc(h.buy_price) + '.', 'err'); return ''; }
+      moveMock(h.code, 'own', 0, h.buy_price);
       mockLedger(-h.buy_price, 'house', 'home:' + h.code);
-      E.home = {house_code: h.code, tenure: 'own', price_paid: h.buy_price, since: new Date().toISOString()};
       return 'The ' + h.name + ' is yours. No more rent!';
     });
   }
+  /* back to the starter room: deposit back, or the owned home sold to the city */
   function leaveHome() {
-    act('leave_home', {}, function (d) { return 'You moved out. Deposit back: ' + tc(d.refund) + '.'; }, function () {
-      var d = E.home.deposit; mockLedger(d, 'refund', 'deposit'); E.home = null; return 'You moved out. Deposit back: ' + tc(d) + '.';
-    });
-  }
-  function sellHouse() {
-    var v = Math.floor((E.home.price_paid || 0) * E.cfg.house_buyback);
-    act('sell_house', {}, function (d) { return 'You sold your home to the city for ' + tc(d.amount) + '.'; }, function () {
-      mockLedger(v, 'house_sale', 'home'); E.home = null; return 'You sold your home to the city for ' + tc(v) + '.';
+    var own = E.home && E.home.tenure === 'own';
+    act(own ? 'sell_house' : 'leave_home', {}, function (d) {
+      return (own ? 'You sold your home to the city for ' : 'You moved back to the starter room. Deposit back: ') + tc(d.back) + '.';
+    }, function () {
+      var back = homeBack(), st = starter(); moveMock(st.code, 'rent', 0, 0);
+      return (own ? 'You sold your home to the city for ' : 'You moved back to the starter room. Deposit back: ') + tc(back) + '.';
     });
   }
 
@@ -375,7 +390,7 @@
   }
   function askBuy(car, cond, price) {
     var fee = regFee(price), lim = carLimit();
-    var note = E.mine.length >= lim ? 'Your garage is full (' + E.mine.length + ' of ' + lim + ' spaces). Sell a car or move to a home with a bigger garage first.' : null;
+    var note = E.mine.length >= lim ? 'Your garage is full (' + E.mine.length + ' of ' + plural(lim, 'slot') + '). Sell a car or move to a home with a bigger garage first.' : null;
     ask({title: 'Buy the ' + car.name + '?', sub: cond === 'New' ? 'New, from the dealership' : cond + ' condition, from the used lot',
       colours: car.paintable && signedIn(), rows: [['Price', tc(price)], ['Registration + plates', tc(fee)]], total: price + fee,
       hint: daysHint(price + fee) + '.', note: note || (car.paintable ? null : 'This model keeps its factory paint.'), ok: 'Buy for ' + tc(price + fee),
@@ -383,7 +398,7 @@
   }
   function paintGarage() {
     var lim = carLimit();
-    intro('Cars you own: ' + E.mine.length + ' of ' + lim + ' spaces (' + (E.home ? 'your home\'s garage + ' : '') + E.cfg.street_parking_spots + ' street spot). The dealer buys any car back at its fair used value.');
+    intro('Cars you own: ' + E.mine.length + ' of ' + plural(lim, 'garage slot') + ' at home. Every car needs a slot: a bigger home has a bigger garage. The dealer buys any car back at 70% of its value (new modern cars -15% first).');
     var ul = el('ul', 'ec-list');
     E.mine.forEach(function (c) {
       ul.append(carRow(c.name, (c.condition === 'New' ? 'Bought new' : 'Bought used (' + c.condition + ')') + ' for ' + tc(c.price_paid) + ' · ' + kmmi(c.km), specLine(c.glb),
@@ -400,54 +415,66 @@
     D.body.append(b);
   }
   function paintHomes() {
-    var cur = E.home && houseBy(E.home.house_code);
+    var cur = E.home && houseBy(E.home.house_code), st = starter(), back = homeBack();
     var box = el('div', 'ec-cur');
     if (cur) {
       box.append(el('h3', null, (E.home.tenure === 'own' ? 'You own: ' : 'You rent: ') + cur.name));
+      var store = 'Garage: ' + plural(cur.garage_slots, 'car') + ' · fridge ' + cur.fridge + ' · shelves ' + cur.shelves + ' · wardrobe ' + cur.wardrobe + '.';
       if (E.home.tenure === 'rent') {
-        box.append(el('p', null, tc(cur.rent_day) + ' a day, collected with your daily salary (also for days you do not play). Deposit held: ' + tc(E.home.deposit) + '. Paid through ' + (E.home.paid_through || '–') + '.'));
-        var lv = el('button', 'ec-link', 'Move out (deposit back)'); lv.type = 'button';
-        lv.addEventListener('click', function () { ask({title: 'Move out of the ' + cur.name + '?', rows: [['Deposit back', tc(E.home.deposit), 'pos']], note: 'Any rent still owed comes out of the deposit.', ok: 'Move out', go: leaveHome}); });
-        box.append(lv);
+        box.append(el('p', null, tc(cur.rent_day) + ' a day, charged only on the days you play (with your salary).' + (E.home.deposit ? ' Deposit held: ' + tc(E.home.deposit) + '.' : '') + ' ' + store));
+        if (E.home.owed_days) box.append(el('p', 'ec-note', 'Rent owed: ' + plural(E.home.owed_days, 'played day') + '. ' + E.cfg.rent_evict_days + ' owed days = back to the starter room, deposit kept.'));
       } else {
-        var v = Math.floor((E.home.price_paid || 0) * E.cfg.house_buyback);
-        box.append(el('p', null, 'No rent. Garage: ' + cur.garage_slots + ' car' + (cur.garage_slots === 1 ? '' : 's') + '.'));
-        var sl = el('button', 'ec-link', 'Sell to the city (' + tc(v) + ')'); sl.type = 'button';
-        sl.addEventListener('click', function () { ask({title: 'Sell the ' + cur.name + '?', rows: [['You paid', tc(E.home.price_paid)], ['City pays', tc(v), 'pos']], ok: 'Sell for ' + tc(v), go: sellHouse}); });
-        box.append(sl);
+        box.append(el('p', null, 'No rent. ' + store));
       }
-    } else {
-      box.append(el('h3', null, 'No home yet'), el('p', null, 'You sleep at the shelter. Rent a room or a flat to get a garage space and a place of your own.'));
+      if (!cur.starter && st) {
+        var ok = fits(st), lv = el('button', 'ec-link', E.home.tenure === 'own' ? 'Sell to the city (' + tc(back) + ') and move to the starter room' : 'Move back to the starter room (deposit back)');
+        lv.type = 'button'; lv.disabled = E.busy || !ok;
+        lv.addEventListener('click', function () {
+          ask({title: E.home.tenure === 'own' ? 'Sell the ' + cur.name + '?' : 'Move out of the ' + cur.name + '?',
+            rows: E.home.tenure === 'own' ? [['You paid', tc(E.home.price_paid)], ['City pays (70%)', tc(back), 'pos']] : [['Deposit back', tc(back), 'pos']],
+            note: 'You move back to the starter room (' + tc(st.rent_day) + ' a played day, garage for ' + plural(st.garage_slots, 'car') + ').', ok: 'Move', go: leaveHome});
+        });
+        box.append(lv);
+        if (!ok) box.append(el('small', 'ec-note', 'Your ' + plural(E.mine.length, 'car') + ' would not fit in the starter room: sell ' + (E.mine.length - st.garage_slots) + ' first.'));
+      } else if (cur.starter) {
+        box.append(el('p', 'ec-sub', 'Everyone starts here. Rent or buy a bigger home for a bigger garage and more storage.'));
+      }
     }
     D.body.append(box);
     var ul = el('ul', 'ec-list');
     E.houses.forEach(function (h) {
-      var li = el('li', 'ec-item ec-house'), t = el('div', 'ec-it');
+      var li = el('li', 'ec-item ec-house'), t = el('div', 'ec-it'), mine = E.home && E.home.house_code === h.code;
       t.append(el('b', null, h.name));
-      t.append(el('small', null, 'Garage: ' + (h.garage_slots ? h.garage_slots + ' car' + (h.garage_slots === 1 ? '' : 's') : 'none') + ' · you may own ' + (h.garage_slots + E.cfg.street_parking_spots) + ' car' + (h.garage_slots + E.cfg.street_parking_spots === 1 ? '' : 's')));
-      var pr = el('div', 'ec-pr ec-pr2'), mine = E.home && E.home.house_code === h.code;
+      if (h.starter) t.append(el('span', 'ec-bs')), t.lastChild.append(badge('Starter', 'c-new'));
+      t.append(el('small', null, 'Garage: ' + plural(h.garage_slots, 'car') + ' · fridge ' + h.fridge + ' · shelves ' + h.shelves + ' · wardrobe ' + h.wardrobe));
+      var tooSmall = !fits(h);
+      if (tooSmall && !mine) t.append(el('small', 'ec-note', 'Too small for your ' + plural(E.mine.length, 'car') + '.'));
+      var pr = el('div', 'ec-pr ec-pr2');
       if (h.rent_day != null) {
-        var dep = h.rent_day * E.cfg.rent_deposit_days;
-        pr.append(el('b', null, tc(h.rent_day) + '/day'), el('small', null, 'move-in ' + tc(dep + h.rent_day)));
-        var rb = el('button', 'ec-buy', mine && E.home.tenure === 'rent' ? 'Yours' : 'Rent'); rb.type = 'button';
-        rb.disabled = E.busy || mine || (E.home && E.home.tenure === 'own');
-        rb.setAttribute('aria-label', 'Rent the ' + h.name);
+        var dep = h.starter ? 0 : h.rent_day * E.cfg.rent_deposit_days;
+        pr.append(el('b', null, tc(h.rent_day) + '/day'), el('small', null, h.starter ? 'no deposit' : 'move-in ' + tc(dep + h.rent_day)));
+        var rb = el('button', 'ec-buy', mine && E.home.tenure === 'rent' ? 'Yours' : h.starter ? 'Move' : 'Rent'); rb.type = 'button';
+        rb.disabled = E.busy || mine || tooSmall;
+        rb.setAttribute('aria-label', (h.starter ? 'Move to the ' : 'Rent the ') + h.name);
         rb.addEventListener('click', function () {
-          var back = E.home && E.home.tenure === 'rent' ? E.home.deposit : 0, rows = [['Deposit (' + E.cfg.rent_deposit_days + ' days, refundable)', tc(dep)], ['First day', tc(h.rent_day)]];
-          if (back) rows.push(['Old deposit back', '+' + tc(back), 'pos']);
-          ask({title: 'Rent the ' + h.name + '?', rows: rows, total: dep + h.rent_day - back, hint: 'Then ' + tc(h.rent_day) + ' a day (' + Math.round(h.rent_day / (myPay() || 100) * 100) + '% of ' + (myPay() ? 'your pay' : 'junior pay') + '). 14 unpaid days = eviction, deposit kept.', ok: 'Rent', go: function () { rentHouse(h); }});
+          if (h.starter) { leaveHome(); return; }
+          var rows = [['Deposit (' + E.cfg.rent_deposit_days + ' days, refundable)', tc(dep)], ['Today', tc(h.rent_day)]];
+          if (back) rows.push([E.home.tenure === 'own' ? 'Your home sold to the city (70%)' : 'Old deposit back', '+' + tc(back), 'pos']);
+          ask({title: 'Rent the ' + h.name + '?', rows: rows, total: dep + h.rent_day - back,
+            hint: 'Then ' + tc(h.rent_day) + ' on each day you play (' + Math.round(h.rent_day / (myPay() || 100) * 100) + '% of ' + (myPay() ? 'your pay' : 'junior pay') + '). ' + E.cfg.rent_evict_days + ' unpaid played days = back to the starter room, deposit kept.',
+            ok: 'Rent', go: function () { rentHouse(h); }});
         });
         pr.append(rb);
       }
       if (h.buy_price != null) {
         pr.append(el('b', 'ec-buyp', tc(h.buy_price)), el('small', null, daysHint(h.buy_price)));
         var bb = el('button', 'ec-buy ec-buy2', mine && E.home.tenure === 'own' ? 'Yours' : 'Buy'); bb.type = 'button';
-        bb.disabled = E.busy || (mine && E.home.tenure === 'own') || (E.home && E.home.tenure === 'own');
+        bb.disabled = E.busy || (mine && E.home.tenure === 'own') || tooSmall;
         bb.setAttribute('aria-label', 'Buy the ' + h.name);
         bb.addEventListener('click', function () {
-          var back = E.home && E.home.tenure === 'rent' ? E.home.deposit : 0, rows = [['Price', tc(h.buy_price)]];
-          if (back) rows.push(['Your rent deposit back', '+' + tc(back), 'pos']);
-          ask({title: 'Buy the ' + h.name + '?', rows: rows, total: h.buy_price - back, hint: daysHint(h.buy_price) + '. No rent while you own it.', ok: 'Buy', go: function () { buyHouse(h); }});
+          var rows = [['Price', tc(h.buy_price)]];
+          if (back) rows.push([E.home.tenure === 'own' ? 'Your home sold to the city (70%)' : 'Your rent deposit back', '+' + tc(back), 'pos']);
+          ask({title: 'Buy the ' + h.name + '?', rows: rows, total: h.buy_price - back, hint: daysHint(h.buy_price) + '. No rent while you own it; selling it back to the city pays 70%.', ok: 'Buy', go: function () { buyHouse(h); }});
         });
         pr.append(bb);
       }
@@ -460,9 +487,8 @@
     if (r.kind === 'salary') { var c = core(); return 'Salary · ' + (c ? c.jobLabel(ref.split(':')[0]) : ''); }
     if (r.kind === 'car' || r.kind === 'car_sale' || r.kind === 'fee') { p = ref.split(':'); var car = carBy(p[2]); return k + (car ? ' · ' + car.name : ''); }
     if (r.kind === 'rent' || r.kind === 'deposit' || r.kind === 'house' || r.kind === 'house_sale' || r.kind === 'refund') {
-      p = ref.replace(/^(deposit|home):/, '').split(':')[0]; var h = houseBy(p); var rng = ref.split(':')[1] || '';
-      var days = /\.\./.test(rng) ? rng.split('..') : null, nd = days ? Math.round((Date.parse(days[1]) - Date.parse(days[0])) / 864e5) + 1 : 0;
-      return k + (h ? ' · ' + h.name : '') + (nd > 1 ? ' · ' + nd + ' days' : '');
+      p = ref.replace(/^(deposit|home):/, '').split(':')[0]; var h = houseBy(p), m = /:(\d+)d$/.exec(ref), nd = m ? +m[1] : 0;
+      return k + (h ? ' · ' + h.name : '') + (nd > 1 ? ' · ' + nd + ' played days' : '');
     }
     return k;
   }
@@ -511,14 +537,15 @@
     var ev = E.events[0];
     if (ev && Date.now() - Date.parse(ev.created_at) < 3 * 864e5) {
       var d = ev.detail || {}, t = ev.kind === 'promoted' ? 'Promoted to ' + d.title + '!' : ev.kind === 'demoted' ? 'You lost your ' + (d.from_title || 'post') + ' after ' + d.missed_days + ' missed days. Now: ' + d.title + '.'
-        : ev.kind === 'job_lost' ? 'You lost your ' + (d.from_title || 'job') + ' after ' + d.missed_days + ' missed days.' : ev.kind === 'evicted' ? 'You were evicted: ' + d.owed_days + ' days of rent unpaid.'
+        : ev.kind === 'job_lost' ? 'You lost your ' + (d.from_title || 'job') + ' after ' + d.missed_days + ' missed days.' : ev.kind === 'evicted' ? 'Back to the starter room: ' + d.owed_days + ' played days of rent unpaid.'
+        : ev.kind === 'cars_sold' ? 'Your starter room garage was too small: the dealer bought back ' + plural((d.cars || []).length, 'car') + '.'
         : ev.kind === 'rent_owed' ? 'Rent owed: ' + d.owed_days + ' day' + (d.owed_days === 1 ? '' : 's') + '. It is collected with your next salary.' : '';
       if (t) wrap.append(el('p', 'ec-event ' + (ev.kind === 'promoted' ? 'ok' : 'err'), t));
     }
     var g = el('div', 'ec-quick');
     var h = E.home && houseBy(E.home.house_code);
     [['new', 'Dealership', 'Buy a car'], ['garage', 'Garage', E.mine.length + ' of ' + carLimit() + ' spaces'],
-      ['home', 'Home', h ? (E.home.tenure === 'own' ? 'Own: ' : 'Rent: ') + h.name : 'No home yet'], ['wallet', 'Wallet', 'History']].forEach(function (q) {
+      ['home', 'Home', h ? (E.home.tenure === 'own' ? 'Own: ' : 'Rent: ') + h.name : 'Starter room'], ['wallet', 'Wallet', 'History']].forEach(function (q) {
       var b = el('button', 'ec-qb'); b.type = 'button'; b.append(el('b', null, q[1]), el('small', null, q[2]));
       b.addEventListener('click', function () { open(q[0]); }); g.append(b);
     });
@@ -530,7 +557,8 @@
     if (d.lost_job) return 'You lost your post after ' + d.missed_days + ' missed days. Apply for a new job.';
     var t = 'Salary collected: +' + tc(d.amount) + '.';
     if (d.rent && d.rent.rent_paid) t += ' Rent: -' + tc(d.rent.rent_paid) + (d.rent.rent_days > 1 ? ' (' + d.rent.rent_days + ' days)' : '') + '.';
-    if (d.rent && d.rent.owed_days) t += ' Rent still owed: ' + d.rent.owed_days + ' day' + (d.rent.owed_days === 1 ? '' : 's') + '.';
+    if (d.rent && d.rent.owed_days) t += ' Rent still owed: ' + plural(d.rent.owed_days, 'played day') + '.';
+    if (d.rent && d.rent.evicted) t += ' You could not pay the rent: back to the starter room' + (d.rent.cars_sold ? ', ' + plural(d.rent.cars_sold, 'car') + ' sold to the dealer' : '') + '.';
     if (d.promoted) t += ' Promoted to ' + d.promoted.title + ' (' + tc(d.promoted.pay) + '/day)!';
     return t;
   }
@@ -554,9 +582,9 @@
     D.ctx.hidden = !D.root.hidden;
   }
   function ctxOpen() { var k = roomKey(); open(k === 'home' ? 'garage' : E.mine.length || balance() >= 3100 ? 'new' : 'used'); }
-  /* the car shown in the home garage (build_online.py hooks home.js): the newest owned car, once the player has a home */
+  /* the car shown in the home garage (build_online.py hooks home.js): the newest owned car (every player has a home) */
   function homeCar() {
-    if (!E.home || !E.mine.length) return null;
+    if (!E.mine.length) return null;
     var c = E.mine[E.mine.length - 1];
     return {glb: c.glb, colour: c.colour, key: c.id + ':' + c.glb + ':' + (c.colour || '')};
   }

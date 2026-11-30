@@ -2,6 +2,10 @@
 -- Source of the numbers: docs/ECONOMY_S1.md + docs/economy_s1_draft.json (branch wip-prices), owner-approved parts:
 --   currency TorqueCoins (TC); cars and houses = 10% of the real price; hypercars compressed and auction-only
 --   (F40 95,500 TC); everyone starts at 0 TC; no loans (wallets.balance >= 0 stays).
+-- Owner decisions of 1 Dec 2026: registration 3% (min 40 TC); dealer buy-back 70% (modern cars -15% on first resale,
+--   classics keep value); deposit 7 days of rent (not for the starter room); selling a home to the city 70%;
+--   every player has a home (a starter room at least); a car needs a garage slot at home (no street parking);
+--   rent is charged only on played days.
 -- Money still moves only through SECURITY DEFINER functions that insert ledger rows (phase 1 invariant:
 -- wallets.balance = sum(ledger.amount)). The browser can only read these tables.
 
@@ -26,9 +30,8 @@ insert into public.econ_config (key, value, note) values
   ('per_1000km_classic',    0.005,'value lost per 1,000 km / 620 mi driven, classics'),
   ('floor_modern',          0.45, 'value floor, modern cars'),
   ('floor_classic',         0.70, 'value floor, classics'),
-  ('street_parking_spots',  1,    'cars a player may own on top of the garage slots of their home'),
-  ('rent_deposit_days',     7,    'move-in deposit = this many days of rent (refunded on moving out)'),
-  ('rent_evict_days',       14,   'unpaid rent days before eviction (deposit kept)'),
+  ('rent_deposit_days',     7,    'move-in deposit = this many days of rent (refunded on moving out; none for the starter room)'),
+  ('rent_evict_days',       14,   'unpaid PLAYED days of rent before eviction to the starter room (deposit kept)'),
   ('house_buyback',         0.70, 'selling an owned home back to the city = price paid x this'),
   ('mgr_missed_days',       3,    'managers and CEOs who miss this many Lisbon days in a row lose the post (approved)')
   -- days needed for each promotion: job_catalog.min_days (10 / 35 / 70), set in migration 000103
@@ -41,15 +44,27 @@ $$;
 revoke all on function public.econ_num(text) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ ledger kinds
--- One list for every agent's kinds so that applying the migrations in any order keeps all of them:
+-- The CHECK is rebuilt as the UNION of the kinds it allows now and the ones below (same method as wip-items), so the
+-- order in which the branches' migrations run does not matter:
 --   phase 1: salary signup adjust purchase
 --   S1 economy (this file): car car_sale fee rent deposit refund house house_sale tax
---   items / inventory (docs/ONLINE_ITEMS.md, wip-items): purchase_item labour market_sale market_fee
-alter table public.ledger drop constraint if exists ledger_kind_check;
-alter table public.ledger add constraint ledger_kind_check check (kind in (
-  'salary','signup','adjust','purchase',
-  'car','car_sale','fee','rent','deposit','refund','house','house_sale','tax',
-  'purchase_item','labour','market_sale','market_fee'));
+--   items / inventory (wip-items): purchase_item service labour market_sale market_fee
+do $$
+declare
+  r record;
+  kinds text[] := array['salary','signup','adjust','purchase'];
+  want text[] := array['car','car_sale','fee','rent','deposit','refund','house','house_sale','tax',
+                       'purchase_item','service','labour','market_sale','market_fee'];
+  lst text;
+begin
+  for r in select c.conname, pg_get_constraintdef(c.oid) as def from pg_constraint c
+           where c.conrelid = 'public.ledger'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) ~ '\mkind\M' loop
+    kinds := kinds || array(select m[1] from regexp_matches(r.def, '''([a-z_]+)''', 'g') as m);
+    execute format('alter table public.ledger drop constraint %I', r.conname);
+  end loop;
+  select string_agg(quote_literal(k), ',' order by k) into lst from (select distinct unnest(kinds || want) as k) q;
+  execute 'alter table public.ledger add constraint ledger_kind_check check (kind in (' || lst || '))';
+end $$;
 
 -- ------------------------------------------------------------------ city treasury (fees and taxes; spent in phase 7)
 create table if not exists public.city_treasury (
@@ -94,14 +109,14 @@ grant select on public.car_catalog to anon, authenticated;
 
 insert into public.car_catalog (glb, name, ref_label, real_usd, price, sale, cls, units_s1, paintable, sort) values
   ('miata', 'Mazda MX-5 Miata (NA)', '1989 Japanese roadster 1.6 (MX-5 NA)', 12000, 1200, 'used', 'classic', null, false, 1),
-  ('sedan98', 'BMW 323i (E46)', '1998 German sedan (E39 5 Series class)', 12000, 1200, 'used', 'used', null, false, 2),
+  ('sedan98', 'BMW 323i (E46)', '1999 BMW 323i (E46), used', 7000, 700, 'used', 'used', null, false, 2),
   ('taxi', 'Ford Crown Victoria taxi', 'City taxi (fleet sedan)', 30000, 3000, 'none', 'fleet', null, false, 3),
   ('rwd24', 'Subaru BRZ (ZD8)', 'Japanese RWD coupe 2.4 (GR86 / BRZ)', 31000, 3100, 'new', 'entry', null, true, 4),
   ('wrxsti', '2018 Japanese AWD turbo sedan 2.5', '2018 Japanese AWD turbo sedan 2.5 (WRX STI)', 30000, 3000, 'used', 'used', null, true, 5),
   ('ae86', 'Toyota Sprinter Trueno (AE86)', '1983 Japanese hatchback 1.6 (AE86)', 35000, 3500, 'used', 'classic', null, false, 6),
   ('evo9', 'Mitsubishi Lancer Evolution IX', '2006 Japanese rally sedan AWD (Evo IX)', 40000, 4000, 'used', 'used', null, true, 7),
   ('hothatch', 'Honda Civic Type R (FL5)', 'Hot hatch 2.0 turbo (Golf R / Type R class)', 45000, 4500, 'new', 'mid', null, true, 8),
-  ('offroad', 'Ford Ranger Raptor', 'Off-road pickup V6 (Tacoma TRD Pro class)', 52000, 5200, 'new', 'mid', null, true, 9),
+  ('offroad', 'Ford Ranger Raptor', 'Ford Ranger Raptor (US MSRP)', 56000, 5600, 'new', 'mid', null, true, 9),
   ('r32', 'Nissan Skyline GT-R (R32)', '1989 Japanese AWD coupe 2.6 (Skyline GT-R R32)', 60000, 6000, 'used', 'classic', null, true, 10),
   ('viper', 'Dodge Viper RT/10', '1992 American V10 roadster (Viper RT/10)', 60000, 6000, 'used', 'classic', null, false, 11),
   ('challenger', 'Dodge Challenger SRT Super Stock', '2020 American muscle coupe (Hellcat class)', 72000, 7200, 'new', 'upper', null, true, 12),
@@ -109,7 +124,8 @@ insert into public.car_catalog (glb, name, ref_label, real_usd, price, sale, cls
   ('sport3', 'BMW M3 (G80)', 'German sport sedan 3.0 (M3 class)', 78000, 7800, 'new', 'upper', null, true, 14),
   ('mach1', 'Ford Mustang Mach 1', '1969 Mustang Mach 1 (428 CJ)', 90000, 9000, 'used', 'classic', null, false, 15),
   ('coupe85', 'BMW M3 (E30)', '1985 German coupe 2.3 (E30 M3 class)', 95000, 9500, 'used', 'classic', null, true, 16),
-  ('sportsaloon', 'Porsche Panamera Sport Turismo', 'Sport saloon 4-door (M5 / E63 class)', 110000, 11000, 'new', 'upper', null, true, 17),
+  ('f150raptor', 'Ford F-150 Raptor', 'Ford F-150 Raptor (US MSRP)', 80000, 8000, 'new', 'upper', null, true, 16),
+  ('sportsaloon', 'Porsche Panamera Sport Turismo', 'Porsche Panamera 4 Sport Turismo (MSRP)', 115000, 11500, 'new', 'upper', null, true, 17),
   ('jgt98', 'Toyota Supra Turbo (A80)', '1998 Japanese GT 3.0 turbo (Supra Mk4 Turbo)', 110000, 11000, 'used', 'classic', null, true, 18),
   ('charger', '1970 Dodge Charger R/T (blown)', '1970 American muscle car V8 supercharged', 130000, 13000, 'used', 'classic', null, false, 19),
   ('v8sport', 'Chevrolet Corvette Sting Ray (C2)', '1963 American coupe V8 (split-window class)', 150000, 15000, 'used', 'classic', null, true, 20),
@@ -121,7 +137,7 @@ insert into public.car_catalog (glb, name, ref_label, real_usd, price, sale, cls
   ('urus', 'Lamborghini Urus', 'Italian super SUV V8 (Urus)', 240000, 24000, 'new', 'super', null, false, 26),
   ('huracan', 'Lamborghini Huracán', 'Lamborghini Huracán', 260000, 26000, 'new', 'super', null, false, 27),
   ('svj', 'Lamborghini Aventador SVJ', 'Italian V12 supercar (Aventador SVJ)', 550000, 51500, 'auction', 'hyper', 5, false, 28),
-  ('gt12', 'Ferrari 599 GTB Fiorano', 'Italian GT V12 (599 GTO)', 800000, 59000, 'auction', 'hyper', 3, true, 29),
+  ('gt12', 'Ferrari 599 GTB Fiorano', 'Ferrari 599 GTB Fiorano (used market value)', 220000, 22000, 'used', 'super', null, true, 26),
   ('p1', 'McLaren P1', 'British hybrid hypercar (P1)', 1600000, 76000, 'auction', 'hyper', 2, false, 30),
   ('venom', 'Hennessey Venom F5', 'American twin-turbo V8 hypercar (Venom F5)', 2100000, 84000, 'auction', 'hyper', 1, true, 31),
   ('amgone', 'Mercedes-AMG ONE', 'German F1-engine hypercar (AMG ONE)', 2700000, 92000, 'auction', 'hyper', 1, false, 32),
@@ -132,6 +148,8 @@ on conflict (glb) do update set name = excluded.name, ref_label = excluded.ref_l
 
 -- ------------------------------------------------------------------ homes (rent per day / buy price, garage slots)
 -- draft section 7.1. rent_day null = cannot be rented; buy_price null = cannot be bought.
+-- starter: the room every player gets (cheap rent, no deposit, cannot be bought). garage_slots = cars; fridge,
+-- shelves, wardrobe = item storage sizes handed to wip-items (public.items_set_home).
 create table if not exists public.house_catalog (
   code text primary key check (code ~ '^[a-z0-9_]{1,24}$'),
   name text not null,
@@ -139,32 +157,37 @@ create table if not exists public.house_catalog (
   buy_price int check (buy_price is null or buy_price > 0),
   real_usd int,
   garage_slots int not null default 0 check (garage_slots >= 0),
+  fridge int not null default 0 check (fridge >= 0),
+  shelves int not null default 0 check (shelves >= 0),
+  wardrobe int not null default 0 check (wardrobe >= 0),
+  starter boolean not null default false,
   sort int not null default 0
 );
+create unique index if not exists house_catalog_one_starter on public.house_catalog (starter) where starter;
 alter table public.house_catalog enable row level security;
 drop policy if exists house_catalog_read on public.house_catalog;
 create policy house_catalog_read on public.house_catalog for select to anon, authenticated using (true);
 revoke all on public.house_catalog from anon, authenticated;
 grant select on public.house_catalog to anon, authenticated;
 
-insert into public.house_catalog (code, name, rent_day, buy_price, real_usd, garage_slots, sort) values
-  ('shared_room', 'Shared room',          10,  null,   null,    0, 1),
-  ('studio',      'Studio',               20,  11500,  115000,  1, 2),
-  ('flat1',       '1-bed flat',           35,  21500,  215000,  1, 3),
-  ('flat2',       '2-bed flat + garage',  60,  35000,  350000,  2, 4),
-  ('house',       'House + 2-car garage', 110, 60000,  600000,  2, 5),
-  ('villa',       'Villa + 4-car garage', null,150000, 1500000, 4, 6),
-  ('penthouse',   'Penthouse',            250, 250000, 2500000, 3, 7)
+insert into public.house_catalog (code, name, rent_day, buy_price, real_usd, garage_slots, fridge, shelves, wardrobe, starter, sort) values
+  ('room',        'Starter room',         10,  null,   null,    1,  6, 10, 10, true,  1),
+  ('studio',      'Studio',               20,  11500,  115000,  1, 12, 20, 30, false, 2),
+  ('flat1',       '1-bed flat',           35,  21500,  215000,  2, 12, 20, 30, false, 3),
+  ('flat2',       '2-bed flat + garage',  60,  35000,  350000,  2, 12, 30, 40, false, 4),
+  ('house',       'House + 2-car garage', 110, 60000,  600000,  2, 16, 40, 50, false, 5),
+  ('villa',       'Villa + 4-car garage', null,150000, 1500000, 4, 20, 60, 80, false, 6),
+  ('penthouse',   'Penthouse',            250, 250000, 2500000, 3, 16, 40, 60, false, 7)
 on conflict (code) do update set name = excluded.name, rent_day = excluded.rent_day, buy_price = excluded.buy_price,
-  real_usd = excluded.real_usd, garage_slots = excluded.garage_slots, sort = excluded.sort;
--- (the free "Shelter bed" of the draft is simply "no home": nothing to rent)
+  real_usd = excluded.real_usd, garage_slots = excluded.garage_slots, fridge = excluded.fridge, shelves = excluded.shelves,
+  wardrobe = excluded.wardrobe, starter = excluded.starter, sort = excluded.sort;
 
 -- ------------------------------------------------------------------ player notices (promotion, lost post, eviction)
 -- Written only by the economy functions; the player reads their own (the panel shows the latest ones).
 create table if not exists public.econ_events (
   id bigserial primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  kind text not null check (kind in ('promoted','demoted','job_lost','evicted','rent_owed')),
+  kind text not null check (kind in ('promoted','demoted','job_lost','evicted','rent_owed','cars_sold')),
   detail jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
