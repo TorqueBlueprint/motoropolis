@@ -406,7 +406,7 @@
     if (!pill) {
       var L = document.getElementById('fpLayer'); if (!L) return;
       var css = document.createElement('style'); css.id = 'mtp-players-css';
-      css.textContent = '.pl-pill{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 70px);display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:rgba(10,26,52,.82);box-shadow:0 6px 18px rgba(0,0,0,.3);font:700 13px/1 var(--body,"Barlow",sans-serif);color:#d6e4f6;pointer-events:none;white-space:nowrap}'
+      css.textContent = '.pl-pill{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:rgba(10,26,52,.82);box-shadow:0 6px 18px rgba(0,0,0,.3);font:700 13px/1 var(--body,"Barlow",sans-serif);color:#d6e4f6;pointer-events:none;white-space:nowrap}'
         + '.pl-pill i{width:8px;height:8px;border-radius:50%;background:#5cc98a;box-shadow:0 0 0 3px rgba(92,201,138,.25)}.pl-pill[hidden]{display:none}';
       document.head.appendChild(css);
       pill = document.createElement('div'); pill.className = 'pl-pill'; pill.hidden = true;
