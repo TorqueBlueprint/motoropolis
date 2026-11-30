@@ -35,7 +35,6 @@
    PW.L.forEach((m,k)=>loopP(m,[[-18+k*12,-6.5],[-18+k*12,-1.5],[16,4.6]],16+k*3,k*.33,.15))},labels(){}};
  // DEALERSHIP: its people (salesmen, buyers, staff) live in interiors/stand.js with the deal timetable (sim/dealer.js)
  // JUNKYARD / FACTORY / PITS: workers at their stations
- LIFE.sucata={sync(){const S=JY.S;if(!JY.L)JY.L=[mkP(S,'#e8b931',110,'Crusher Operator'),mkP(S,'#e8b931',111,'Crusher Operator')];loopP(JY.L[0],[[-1,4],[4,4]],10,0,.3);loopP(JY.L[1],[[8,8],[18,8]],14,.4,.3)},labels(){}};
  LIFE.fabrica={sync(){const S=FC.S;if(!FC.L)FC.L=[0,1,2,3,4].map(i=>mkP(S,'#2f6fd9',120+i,'Assembly Worker'));FC.L.forEach((m,k)=>loopP(m,[[-18+k*8,-.2],[-15+k*8,-.2]],5+k,k*.2,.3))},labels(){}};
  LIFE.pista={sync(){const S=RT.S;if(!RT.L)RT.L=[0,1,2].map(i=>mkP(S,'#d93a2f',130+i,'Pit Crew'));const pit=Math.floor(simTime/15)%3,ph=(simTime%15)/15;
    RT.L.forEach((m,k)=>{const x=-16+pit*10;if(ph<.4)putP(m,{x:x+[-2.6,2.6,0][k],z:-3+[0,0,3.6][k],ang:[Math.PI/2,-Math.PI/2,Math.PI][k]},false);else putP(m,{x:-20+k*2,z:5,ang:Math.PI},false)})},

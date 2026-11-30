@@ -12,6 +12,7 @@ sim/services.js
 sim/shopjobs.js
 sim/dealer.js
 sim/hospjobs.js
+sim/junkjobs.js
 sim/setup.js
 sim/update.js
 map2d/background.js
@@ -35,6 +36,7 @@ buildings/kit3d.js
 buildings/exteriors.js
 buildings/stand_ext.js
 buildings/hosp_ext.js
+buildings/sucata_ext.js
 buildings/construction.js
 buildings/junk_pile.js
 roads/remake_world.js
