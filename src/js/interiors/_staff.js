@@ -6,7 +6,6 @@
   reboques:{sync(){},labels(){if(TW.L)TW.L.forEach((m,k)=>staffTag(m,'reboques','Tow Truck Driver',k));staffTag(TW.disp,'reboques','Dispatcher',0,4.2)}},
   parque:{sync(){if(!PK.att){PK.att=mkP(PK.S,'#1d4fb8',151,'Parking Attendant');putP(PK.att,{x:24,z:7.6,ang:Math.PI},false)}PK.att.rotation.y=Math.PI+Math.sin(simTime*.5)*.6},labels(){staffTag(PK.att,'parque','Parking Attendant',0)}},
   pecas:{sync(){},labels(){if(PW.L){staffTag(PW.L[0],'pecas','Warehouse Worker',0);staffTag(PW.L[1],'pecas','Warehouse Worker',1);staffTag(PW.L[2],'pecas','Parts Van Driver',0)}}},
-  sucata:{sync(){},labels(){if(JY.L)staffTag(JY.L[0],'sucata','Crusher Operator',0)}},
   fabrica:{sync(){},labels(){if(FC.L)FC.L.slice(0,4).forEach((m,k)=>staffTag(m,'fabrica','Assembly Worker',k))}},
   pista:{sync(){},labels(){if(RT.cars)RT.cars.forEach((c,k)=>{const n=staffOf('pista','Race Driver',k);tag(c.g.position.x,3.6,c.g.position.z,n?`★ ${n} · RACE DRIVER #${c.r.num}`:`RACE DRIVER #${c.r.num} · JOB OPEN`,n?'rgba(46,139,87,.95)':'rgba(16,19,24,.8)',n?'#fff':'#9aa3ae')});if(RT.L)RT.L.forEach((m,k)=>staffTag(m,'pista','Pit Crew',k))}}};
  for(const k in XTRA){const it=INTS[k];if(!it)continue;const s0=it.sync,l0=it.labels;it.sync=dt=>{s0(dt);XTRA[k].sync(dt)};it.labels=()=>{l0();XTRA[k].labels()}}

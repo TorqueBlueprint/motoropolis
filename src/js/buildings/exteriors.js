@@ -65,10 +65,5 @@
   parque(L){const g=new T.Group();g.add(box(L.w-.6,.03,L.d-.6,mat.lotAsph,L.cx,Y0,L.cz,false));
    for(const lz of[7.4,16.6])for(let k=0;k<6;k++)g.add(box(.14,.02,5,mat.dash,L.x0+1.9+k*6.2,Y0+.03,L.z0+lz,false));
    g.add(box(2.2,2.6,2,mat.wall,L.x0+L.w-2,Y0,L.z0+2));g.add(box(4,.18,.18,mat.red,L.x0+L.w-5,Y0+1,L.z0+.8,false));g.add(sign('P',1.6,1.6,'#1d4fb8','#fff',L.x0+L.w-2,Y0+3.6,L.z0+L.d-1.2,0));g.add(box(.2,2.8,.2,mat.dark,L.x0+L.w-2,Y0,L.z0+L.d-1.3));return g},
-  sucata(L){const g=new T.Group();g.add(box(L.w-.6,.05,L.d-.6,mat.dirt,L.cx,Y0,L.cz,false));const s=B.sucata.slots[0],sx=U(s.ux),sz=U(s.uy);
-   for(const dx of[-1.6,1.6])g.add(box(.45,1.7,5.4,mat.yellow,sx+dx,Y0,sz));const press=box(3.6,.5,5.4,mat.yellow,sx,0,sz);press.position.y=Y0+3.2;g.add(press);g.userData.press=press;
-   for(const dx of[-1.6,1.6])g.add(box(.3,4,.3,mat.dark,sx+dx,Y0,sz-2.9));
-   g.add(box(.8,9,.8,mat.yellow,L.x0+L.w-3,Y0,L.z0+3));g.add(box(13,.55,.55,mat.yellow,L.x0+L.w-8.5,Y0+9,L.z0+3));
-   g.add(sign('JUNKYARD',8,1.6,'#5b4a3a','#fff',L.x0+5,Y0+3,L.z0+L.d-1,0));g.add(box(.25,2.2,.25,mat.dark,L.x0+5,Y0,L.z0+L.d-1.1));
-   for(let k=0;k<14;k++){const x=L.x0+.4+k*(L.w-.8)/13;if(Math.abs(x-U(B.sucata.door.ux))<1.8)continue;g.add(box(.12,1.8,.12,mat.grey,x,Y0,L.z0+.4,false))}return g},
+  sucata(L){return sucataExt(L)}, // buildings/sucata_ext.js
  };

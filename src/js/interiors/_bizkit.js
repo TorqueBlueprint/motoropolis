@@ -206,5 +206,6 @@
  // exterior: "SERVICE IN PROGRESS · n/N BAYS BUSY" under a shop's STEP INSIDE board (view3d/labels.js)
  const BIZ_EXT={pneus:()=>[TYREJOBS,'BAYS'],lavagem:()=>[WASHJOBS,'LANES'],inspecao:()=>[INSPJOBS,'LANES'],
   // the dealership (sim/dealer.js): its own wording, [engine, unit, text(n busy) -> [text, background, colour]]
+  sucata:()=>[JUNKJOBS,'BAYS',n=>[n?`OPEN · ${n} WRECK${n>1?'S':''} IN THE YARD`:'OPEN · WE BUY SCRAP CARS','rgba(160,138,102,.95)','#ffffff']], // the junkyard (sim/junkjobs.js)
   stand:()=>[DEALJOBS,'DESKS',n=>{const k=9+B.stand.slots.filter(q=>q.car&&q.car.isNew&&q.car.state==='service').length;return[`OPEN · ${k} CARS ON DISPLAY`+(n?` · ${n} SALE${n>1?'S':''} IN PROGRESS`:''),'rgba(46,139,87,.95)','#ffffff']}]};
  function bizExtPill(type,s,sz,alpha){const f=BIZ_EXT[type];if(!f||!s)return;const[E,w,tx]=f(),n=E.busy(),z=sz*.8;hctx.globalAlpha=alpha==null?1:alpha;if(tx){const o=tx(n);pill(o[0],s.x,s.y+z*1.9,z,o[1],o[2]);hctx.globalAlpha=1;return}pill(n?`SERVICE IN PROGRESS · ${n}/${E.BAYS} ${w} BUSY`:`ALL ${w} OPEN`,s.x,s.y+z*1.9,z,n?'rgba(255,122,26,.95)':'rgba(46,139,87,.95)',n?'#1d0f02':'#ffffff');hctx.globalAlpha=1}

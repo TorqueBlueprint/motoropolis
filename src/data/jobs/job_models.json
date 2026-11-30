@@ -41,6 +41,8 @@
  "Mechanic": "p_car_mechanic",
  "Tire Technician": "p_car_mechanic",
  "Crusher Operator": "p_car_mechanic",
+ "Dismantler": "p_car_mechanic",
+ "Weighbridge Clerk": "p_office_worker",
  "Assembly Worker": "p_car_mechanic",
  "Warehouse Worker": "p_car_mechanic",
  "Pit Crew": "p_car_mechanic"
