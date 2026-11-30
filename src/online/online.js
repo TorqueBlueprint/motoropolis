@@ -233,6 +233,7 @@
     if (S.busy) pay.disabled = true;
     pay.addEventListener('click', claim); body.append(pay);
     body.append(playButton('panel'));
+    if (window.MTPItems && window.MTPItems.panel) { var ip = window.MTPItems.panel(); if (ip) body.append(ip); } /* items.js: Food & drink, inventory */
 
     var js = el('div', 'on-sec');
     js.append(el('h3', null, S.job ? 'Junior jobs' : 'Unemployed — find a job'));
@@ -413,6 +414,10 @@
       return {mock: MOCK, user: !!S.user, token: S.token, balance: S.balance, balanceText: money(S.balance),
         job: S.job ? jobLabel(S.job.job_code) : null};
     },
+    refresh: function () { return refresh(); },
+    render: function () { if (panel && !panel.hidden) render(); },
+    /* demo mode only (?mock=1): items.js takes the price of a purchase from the local demo wallet */
+    mockSpend: function (n, ref) { if (!MOCK) return; S.balance -= n; S.ledger.unshift({amount: -n, kind: 'purchase', ref: ref, created_at: new Date().toISOString()}); render(); },
     openPanel: function () { if (panel) { openPanel(); if (!S.user) say(MOCK ? 'Demo: sign in first (or use Enter the city at the top).' : 'Sign in with Google to enter the city.', ''); } }
   };
 

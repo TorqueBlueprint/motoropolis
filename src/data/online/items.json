@@ -1,0 +1,40 @@
+{
+ "_doc": "Motoropolis Online item catalogue, Season 1 starter list (docs/ONLINE_ITEMS.md section 3.1). Source of truth for the seed migration (tools/items_seed.py writes supabase/migrations/20261201000201_items_catalog.sql) and inlined into online/index.html by tools/build_online.py for the shop and inventory screens. The server table item_catalog decides prices. kind: food, drink, part, tool, clothing, furniture, collectible. slot (parts): intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous. fit: diy (anyone, home garage + toolbox) or mechanic (Repair Shop, phase 2). fits: any, turbo (turbo cars only), na (naturally aspirated only). shop: market (Supermarket), bomba (gas station shop), pecas (Auto Parts). on_sale false = shown in the shop but not sold yet (mechanic parts wait for the phase 2 work orders). uses = portions per unit (pizza) or nitrous shots. wear = wear multiplier (tyres 3x, drag radials 5x). Effects: food / drink / energy = bar points; power = +fraction; power_turbo / power_na = +fraction by aspiration (supercharged counts as turbo); power_extra = +fraction on top (needs intake and exhaust fitted); kg = kerb mass change; grip = tyre grip multiplier; shift = shift-time multiplier; stop = braking distance multiplier; corner = cornering grip multiplier; nitrous = +fraction power for nitrous_s seconds per shot; grant = buying gives these items instead; garage_slots, oil_km, service, refill = tool uses.",
+ "slots": ["intake", "exhaust", "ecu", "turbo", "tyres", "brakes", "suspension", "clutch", "gearbox", "weight", "nitrous"],
+ "items": [
+  {"id": "water",        "name": "Water bottle 0.5 L / 17 oz",    "kind": "drink", "stack": 10, "price": 1,  "shop": ["market", "bomba"], "effects": {"drink": 25}},
+  {"id": "water_6",      "name": "Pack of 6 water bottles",        "kind": "drink", "stack": 1,  "price": 4,  "shop": ["market"],          "effects": {"grant": {"water": 6}}},
+  {"id": "cola",         "name": "Cola can 330 ml / 11 oz",        "kind": "drink", "stack": 10, "price": 1,  "shop": ["market", "bomba"], "effects": {"drink": 20, "energy": 5}},
+  {"id": "coffee",       "name": "Coffee",                         "kind": "drink", "stack": 10, "price": 1,  "shop": ["market", "bomba"], "effects": {"drink": 10, "energy": 15}},
+  {"id": "energy_drink", "name": "Energy drink",                   "kind": "drink", "stack": 10, "price": 2,  "shop": ["market", "bomba"], "effects": {"drink": 15, "energy": 25}},
+  {"id": "sandwich",     "name": "Sandwich",                       "kind": "food",  "stack": 10, "price": 3,  "shop": ["market", "bomba"], "effects": {"food": 30}},
+  {"id": "burger_meal",  "name": "Burger meal",                    "kind": "food",  "stack": 10, "price": 5,  "shop": ["market", "bomba"], "effects": {"food": 55, "drink": 15}},
+  {"id": "pizza",        "name": "Pizza (whole, 4 portions)",      "kind": "food",  "stack": 1,  "uses": 4, "price": 8, "shop": ["market"], "effects": {"food": 35}},
+  {"id": "fruit",        "name": "Fruit",                          "kind": "food",  "stack": 10, "price": 1,  "shop": ["market"],          "effects": {"food": 15, "drink": 5}},
+  {"id": "ready_meal",   "name": "Ready meal (microwave)",         "kind": "food",  "stack": 10, "price": 4,  "shop": ["market"],          "effects": {"food": 60, "home": 1}},
+
+  {"id": "intake_cai",      "name": "Cold-air intake",             "kind": "part", "slot": "intake",  "fit": "diy", "price": 45,  "shop": ["pecas"], "effects": {"power": 0.02}},
+  {"id": "exhaust_catback", "name": "Cat-back exhaust",            "kind": "part", "slot": "exhaust", "fit": "diy", "price": 120, "shop": ["pecas"], "effects": {"power": 0.03, "loud": 1}},
+  {"id": "ecu_stage1",      "name": "ECU tune stage 1",            "kind": "part", "slot": "ecu",     "fit": "diy", "price": 70,  "shop": ["pecas"], "effects": {"power_turbo": 0.08, "power_na": 0.03}},
+  {"id": "wheels_light",    "name": "Lightweight wheels",          "kind": "part", "slot": "weight",  "fit": "diy", "price": 180, "shop": ["pecas"], "effects": {"kg": -15}},
+  {"id": "tyres_street",    "name": "Street tyres (set of 4)",     "kind": "part", "slot": "tyres",   "fit": "diy", "price": 190, "wear": 3, "shop": ["pecas"], "effects": {"grip": 1.00}},
+  {"id": "tyres_sport",     "name": "Sport tyres (set of 4)",      "kind": "part", "slot": "tyres",   "fit": "diy", "price": 300, "wear": 3, "shop": ["pecas"], "effects": {"grip": 1.08}},
+  {"id": "tyres_drag",      "name": "Drag radials (set of 4)",     "kind": "part", "slot": "tyres",   "fit": "diy", "price": 420, "wear": 5, "shop": ["pecas"], "effects": {"grip": 1.20, "corner": 0.92}},
+  {"id": "brake_pads",      "name": "Uprated brake pads",          "kind": "part", "slot": "brakes",  "fit": "diy", "price": 25,  "shop": ["pecas"], "effects": {"stop": 0.92}},
+  {"id": "battery_light",   "name": "Lightweight battery",         "kind": "part", "slot": "weight",  "fit": "diy", "price": 40,  "shop": ["pecas"], "effects": {"kg": -8}},
+
+  {"id": "turbo_upgrade", "name": "Turbo upgrade (turbo cars)",    "kind": "part", "slot": "turbo",      "fit": "mechanic", "labour_h": 5,   "fits": "turbo", "price": 450, "on_sale": false, "shop": ["pecas"], "effects": {"power": 0.18, "lag": 1.15}},
+  {"id": "turbo_kit",     "name": "Turbo kit (NA cars)",           "kind": "part", "slot": "turbo",      "fit": "mechanic", "labour_h": 8,   "fits": "na",    "price": 600, "on_sale": false, "shop": ["pecas"], "effects": {"power": 0.35, "lag": 1.3}},
+  {"id": "ecu_stage2",    "name": "ECU tune stage 2",              "kind": "part", "slot": "ecu",        "fit": "mechanic", "labour_h": 1.5, "price": 110, "on_sale": false, "shop": ["pecas"], "effects": {"power_turbo": 0.08, "power_na": 0.03, "power_extra": 0.12, "needs": ["intake", "exhaust"]}},
+  {"id": "coilovers",     "name": "Coilovers",                     "kind": "part", "slot": "suspension", "fit": "mechanic", "labour_h": 4,   "price": 150, "on_sale": false, "shop": ["pecas"], "effects": {"grip": 1.03, "corner": 1.08}},
+  {"id": "clutch_perf",   "name": "Performance clutch",            "kind": "part", "slot": "clutch",     "fit": "mechanic", "labour_h": 5,   "price": 90,  "on_sale": false, "shop": ["pecas"], "effects": {"shift": 0.85}},
+  {"id": "gearbox_seq",   "name": "Short-shift / sequential gearbox", "kind": "part", "slot": "gearbox", "fit": "mechanic", "labour_h": 7,   "price": 400, "on_sale": false, "shop": ["pecas"], "effects": {"shift": 0.6}},
+  {"id": "nitrous_kit",   "name": "Nitrous kit (+ 1 refill)",      "kind": "part", "slot": "nitrous",    "fit": "mechanic", "labour_h": 3,   "uses": 1, "price": 160, "on_sale": false, "shop": ["pecas"], "effects": {"nitrous": 0.20, "nitrous_s": 6}},
+  {"id": "nitrous_refill", "name": "Nitrous refill",               "kind": "tool", "stack": 10, "price": 12, "shop": ["pecas"], "effects": {"refill": 1}},
+
+  {"id": "toolbox",       "name": "Basic toolbox",                 "kind": "tool", "price": 25, "shop": ["pecas"], "effects": {"toolbox": 1}},
+  {"id": "garage_shelf",  "name": "Garage shelf",                  "kind": "tool", "price": 60, "shop": ["pecas"], "effects": {"garage_slots": 10}},
+  {"id": "engine_oil",    "name": "Engine oil 5 L / 1.3 gal",      "kind": "tool", "stack": 10, "price": 15, "shop": ["pecas", "bomba"], "effects": {"oil_km": 1000}},
+  {"id": "service_kit",   "name": "Service kit",                   "kind": "tool", "stack": 10, "price": 15, "shop": ["pecas"], "effects": {"service": 50}}
+ ]
+}
