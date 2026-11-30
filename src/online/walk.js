@@ -7,7 +7,10 @@
    Collision: rays against the meshes near the player (buildings, walls, props, platforms), ground = CITY.gy() terrain
    plus any floor/step under the feet. Position: saved per player on the server (save_position RPC) every 15 s while
    walking, on exit and when the tab is hidden; first visit spawns at the train station (or the central plaza).
-   ?mock=1 keeps the position in localStorage. No subscriber numbers here. */
+   ?mock=1 keeps the position in localStorage. No subscriber numbers here.
+   Scale: the body (eye 1.66 m, radius, step, knee/chest rays), speeds, gravity and jump are kept in metres and converted
+   to each scene's units on entering it (setScale / measureScale: the standing people in the room are the ruler, with
+   SCALE_OVR for the city and the house). */
 (function () {
   'use strict';
   var SB_URL = 'https://bxjitnmvmjbampgyrsxf.supabase.co';
@@ -290,10 +293,27 @@
       var fx = -Math.sin(h.yaw || 0), fz = -Math.cos(h.yaw || 0);
       P.yaw = h.yaw || 0; P.pitch = -.05; P.vy = 0; P.ground = true;
       P.x = (h.tx || 0) - fx * 6; P.z = (h.tz || 0) - fz * 6; P.y = 0;
-      refreshCand(true); P.y = groundAt(P.x, P.z, 0, STEP * 2);
+      refreshCand(true); freeSpot();
       findDoor(); save(true);
     };
     setTimeout(wait, 60);
+  }
+  // the room's standing spot can fall inside a shelf, a car or a desk: the nearest point (rings of 0.5 m, up to 8 m)
+  // on the floor with nothing within reach
+  function freeSpot() {
+    var x0 = P.x, z0 = P.z, st = .5 * SC.k;
+    for (var r = 0; r <= 16; r++) {
+      var n = r ? Math.round(r * 6.3) : 1;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.2832 + P.yaw, x = x0 + Math.cos(a) * r * st, z = z0 + Math.sin(a) * r * st;
+        if (groundAt(x, z, 0, STEP * .5) > STEP * .5) continue;
+        var clear = true;
+        for (var k = 0; k < 8 && clear; k++) { var b = k * .7854; if (wallHit(x, z, Math.cos(b), Math.sin(b), RAD * 1.6)) clear = false; }
+        if (!clear) continue;
+        P.x = x; P.z = z; P.y = groundAt(x, z, 0, STEP * .5); return true;
+      }
+    }
+    P.y = groundAt(x0, z0, 0, STEP); return false;
   }
   function leave(noFade) {
     if (!inside) return;

@@ -9414,14 +9414,36 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
    Collision: rays against the meshes near the player (buildings, walls, props, platforms), ground = CITY.gy() terrain
    plus any floor/step under the feet. Position: saved per player on the server (save_position RPC) every 15 s while
    walking, on exit and when the tab is hidden; first visit spawns at the train station (or the central plaza).
-   ?mock=1 keeps the position in localStorage. No subscriber numbers here. */
+   ?mock=1 keeps the position in localStorage. No subscriber numbers here.
+   Scale: the body (eye 1.66 m, radius, step, knee/chest rays), speeds, gravity and jump are kept in metres and converted
+   to each scene's units on entering it (setScale / measureScale: the standing people in the room are the ruler, with
+   SCALE_OVR for the city and the house). */
 (function () {
   'use strict';
   var SB_URL = 'https://bxjitnmvmjbampgyrsxf.supabase.co';
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
   var LSKEY = 'mtp-online-pos-mock';
-  var EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 4.2, RUN = 9, GRAV = 18, JUMP = 5.2;
+  // Body and movement in real metres. Each scene is built at its own scale (the city in metres; the interiors at about
+  // 1.5x, the house's furniture at about 2.5x), so every value below is multiplied by SC.k = scene units per metre.
+  var REAL = {eye: 1.66, rad: .32, step: .5, knee: .55, chest: 1.35, walk: 4.2, run: 8.5, inWalk: .72, grav: 18, jump: 5, near: .1};
+  var EYE, RAD, STEP, KNEE, CHEST, WALK, RUN, GRAV, JUMP, NEAR;
+  var SC = {k: 1, src: 'city', auto: null, ppl: 0};
+  // Per-scene override of the automatic measurement, in scene units per metre, from the room's own furniture and doors
+  // (measured in the source: door / counter / desk heights against real ones). Used where the people in the room are not
+  // a good ruler. city: the map, roads, kerbs and platforms are authored in metres (people are 1.8-1.94 m there).
+  // home: furniture is built at ~2.4-2.7x (door 5.4, desk 2.06, kitchen top 2.48, fridge 6.2) while the people are 1.5x
+  // and the car 2x the city's; 1.9 splits the difference so the desk and counter land near waist height and the
+  // residents are still a believable adult height.
+  var SCALE_OVR = {city: 1, home: 1.9};
+  var PERSON_M = 1.75;   // a standing adult model in any scene stands for 1.75 m
+  function setScale(k, src) {
+    if (!(k > .2 && k < 6)) k = 1;
+    SC.k = k; SC.src = src || SC.src;
+    EYE = REAL.eye * k; RAD = REAL.rad * k; STEP = REAL.step * k; KNEE = REAL.knee * k; CHEST = REAL.chest * k;
+    WALK = REAL.walk * k; RUN = REAL.run * k; GRAV = REAL.grav * k; JUMP = REAL.jump * k; NEAR = REAL.near * Math.min(k, 1.5);
+  }
+  setScale(1, 'city');
   var NAMES = {oficina: 'the repair shop', lavagem: 'the car wash', reboques: 'the tow company', bomba: 'the gas station shop',
     pneus: 'the tire shop', inspecao: 'the inspection center', parque: 'the parking garage', pecas: 'the auto parts store',
     stand: 'the dealership', sucata: 'the junkyard', fabrica: 'the factory', pista: 'the pit garage', market: 'the supermarket',
@@ -9449,7 +9471,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     if (!FP.on || !T) return false;
     var wantIn = !!inside;
     if ((mode === 'in') !== wantIn) return false;      // during the fade into / out of a building: city camera
-    if (camera.fov !== 70 || camera.near !== 0.1) { camera.fov = 70; camera.near = 0.1; camera.updateProjectionMatrix(); }
+    if (camera.fov !== 70 || camera.near !== NEAR) { camera.fov = 70; camera.near = NEAR; camera.updateProjectionMatrix(); }
     camera.position.set(P.x, P.y + EYE, P.z);
     camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, P.yaw, 0);
     camera.updateMatrixWorld();
@@ -9475,7 +9497,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     var root = rootScene(); if (!root) { nW = nF = 0; return; }
     if (!force && root === candAt.root && Math.abs(P.x - candAt.x) < 8 && Math.abs(P.z - candAt.z) < 8 && candT > 0) return;
     candT = 10; candAt.x = P.x; candAt.z = P.z; candAt.root = root;
-    var R = inside ? 80 : CR, x0 = P.x - R, x1 = P.x + R, z0 = P.z - R, z1 = P.z + R, y0 = P.y - 2.5, y1 = P.y + 4;
+    var R = inside ? 80 : CR, x0 = P.x - R, x1 = P.x + R, z0 = P.z - R, z1 = P.z + R, y0 = P.y - 2.5 * SC.k, y1 = P.y + 4 * SC.k;
     var w = [], f = [], n = 0;
     root.updateMatrixWorld();
     var push = function (ax, ay, az, bx, by, bz, cx, cy, cz) {
@@ -9539,7 +9561,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     return false;
   }
   function wallHit(ox, oz, dx, dz, far) { // a wall at knee or chest height within reach
-    return rayWalls(ox, P.y + STEP + .05, oz, dx, dz, far) || rayWalls(ox, P.y + 1.35, oz, dx, dz, far);
+    return rayWalls(ox, P.y + Math.max(STEP, KNEE) + .05 * SC.k, oz, dx, dz, far) || rayWalls(ox, P.y + CHEST, oz, dx, dz, far);
   }
   function baseGround(x, z) { return inside ? 0 : (ON.WORLD && ON.CITY.gy ? ON.CITY.gy(x, z) : 0); }
   function groundAt(x, z, fromY, maxUp) { // highest floor under (x, z) that is at most maxUp above fromY
@@ -9565,6 +9587,49 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     else { P.x = Math.max(-40, Math.min(40, P.x)); P.z = Math.max(-30, Math.min(30, P.z)); }
   }
 
+  // ------------------------------------------------------------------ scene scale
+  // Automatic: the standing people in the scene are the ruler (their 80th-percentile height = PERSON_M), so the player's
+  // eye ends up at an NPC's eye level whatever scale the room was built at. Seated people, children and props fall below
+  // the percentile; at least two people are needed. SCALE_OVR wins where a scene's furniture says otherwise.
+  function personHeights(root) {
+    var hs = [], b = new T.Box3(), bb = new T.Box3();
+    root.updateMatrixWorld(true);
+    var visit = function (o) {
+      if (!o.visible) return;
+      var u = o.userData;
+      if (u && (u.legs || u.rig)) {
+        b.makeEmpty();
+        o.traverseVisible(function (c) {
+          if (!c.isMesh || !c.geometry || !c.geometry.attributes || !c.geometry.attributes.position) return;
+          if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
+          bb.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld); b.union(bb);
+        });
+        if (!b.isEmpty()) hs.push(b.max.y - b.min.y);
+        return;                                   // one person per rig root
+      }
+      for (var i = 0; i < o.children.length; i++) visit(o.children[i]);
+    };
+    visit(root);
+    return hs;
+  }
+  function autoScale(root) {
+    var hs = personHeights(root).filter(function (h) { return h > .6 && h < 9; }).sort(function (a, b) { return a - b; });
+    SC.ppl = hs.length;
+    if (hs.length < 2) return null;
+    var h = hs[Math.min(hs.length - 1, Math.floor(hs.length * .8))];
+    return h / PERSON_M;
+  }
+  // key: 'city' or the interior type. Re-run a few times after entering: the people's models load on demand.
+  function measureScale(key) {
+    var root = key === 'city' ? R3.scene : (ON.cur() && ON.cur().scene), a = null;
+    if (root) { try { a = autoScale(root); } catch (e) { a = null; } }
+    SC.auto = a;
+    var k = SCALE_OVR[key] != null ? SCALE_OVR[key] : a != null ? a : 1.5;   // 1.5: the interiors' usual build scale
+    var src = SCALE_OVR[key] != null ? 'table' : a != null ? 'people' : 'default';
+    if (Math.abs(k - SC.k) > .02 * SC.k || SC.src !== src) setScale(k, src);
+    return k;
+  }
+
   // ------------------------------------------------------------------ loop
   function step(dt) {
     candT -= dt; refreshCand(false);
@@ -9575,17 +9640,17 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     if (joy.id != null) { f += -joy.y; s += joy.x; }
     var m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
     var run = keys.ShiftLeft || keys.ShiftRight || runT || (joy.id != null && Math.hypot(joy.x, joy.y) > .95);
-    var sp = (run ? RUN : WALK) * (inside ? .6 : 1);
+    var sp = (run ? RUN : WALK) * (inside ? REAL.inWalk : 1);
     var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     var dx = (fx * f + rx * s) * sp * dt, dz = (fz * f + rz * s) * sp * dt;
     // sub-steps so a fast run cannot skip through a thin wall
-    var n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .3));
+    var n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (.3 * SC.k)));
     for (var i = 0; i < n; i++) tryMove(dx / n, dz / n);
     // vertical: steps up to STEP, gravity down, jump
     var g = groundAt(P.x, P.z, P.y, STEP);
     if (P.ground && (keys.Space || FP.jumpQ)) { P.vy = JUMP; P.ground = false; }
     FP.jumpQ = false;
-    if (P.ground && g >= P.y - .4) P.y = g;
+    if (P.ground && g >= P.y - .4 * SC.k) P.y = g;
     else { P.vy -= GRAV * dt; P.y += P.vy * dt; if (P.y <= g) { P.y = g; P.vy = 0; P.ground = true; } else P.ground = false; }
     syncCityCam();
     nearT -= dt; if (nearT <= 0) { nearT = .25; findDoor(); }
@@ -9630,17 +9695,37 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       if (!FP.on || inside !== t) return;
       if (R3.mode() !== 'in') { setTimeout(wait, 60); return; }
       var cur = ON.cur(), h = cur && cur.home || {tx: 0, tz: 0, yaw: 0};
+      measureScale(t);
+      [1500, 4000, 8000].forEach(function (ms) { setTimeout(function () { if (FP.on && inside === t) measureScale(t); }, ms); });
       var fx = -Math.sin(h.yaw || 0), fz = -Math.cos(h.yaw || 0);
       P.yaw = h.yaw || 0; P.pitch = -.05; P.vy = 0; P.ground = true;
       P.x = (h.tx || 0) - fx * 6; P.z = (h.tz || 0) - fz * 6; P.y = 0;
-      refreshCand(true); P.y = groundAt(P.x, P.z, 0, 1.2);
+      refreshCand(true); freeSpot();
       findDoor(); save(true);
     };
     setTimeout(wait, 60);
   }
+  // the room's standing spot can fall inside a shelf, a car or a desk: the nearest point (rings of 0.5 m, up to 8 m)
+  // on the floor with nothing within reach
+  function freeSpot() {
+    var x0 = P.x, z0 = P.z, st = .5 * SC.k;
+    for (var r = 0; r <= 16; r++) {
+      var n = r ? Math.round(r * 6.3) : 1;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.2832 + P.yaw, x = x0 + Math.cos(a) * r * st, z = z0 + Math.sin(a) * r * st;
+        if (groundAt(x, z, 0, STEP * .5) > STEP * .5) continue;
+        var clear = true;
+        for (var k = 0; k < 8 && clear; k++) { var b = k * .7854; if (wallHit(x, z, Math.cos(b), Math.sin(b), RAD * 1.6)) clear = false; }
+        if (!clear) continue;
+        P.x = x; P.z = z; P.y = groundAt(x, z, 0, STEP * .5); return true;
+      }
+    }
+    P.y = groundAt(x0, z0, 0, STEP); return false;
+  }
   function leave(noFade) {
     if (!inside) return;
     inside = null; nW = nF = 0; candT = 0;
+    measureScale('city');
     if (R3.mode() === 'in') R3.exitIn();
     if (door) { P.x = door.x; P.z = door.z; P.yaw = door.yaw + Math.PI; P.y = door.y; P.vy = 0; P.ground = true; door = null; }
     // step back out of the lot a little so the prompt does not ask straight away
@@ -9712,6 +9797,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     var first = !pos, sp = pos || stationSpawn();
     P.x = sp.x; P.z = sp.z; P.yaw = +sp.yaw || 0; P.pitch = 0; P.vy = 0; P.ground = true;
     inside = null; door = null;
+    measureScale('city');
     document.documentElement.classList.add('onfp');
     showUI(true);
     FP.on = true; FP.paused = false;
@@ -9928,7 +10014,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   window.MTPWalk = {start: start, stop: stop, active: function () { return FP.on; },
     // test hooks (?mock=1 on localhost): teleport, enter, state
     _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
-      enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
+      enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, scale: function () { return {k: +SC.k.toFixed(3), src: SC.src, auto: SC.auto == null ? null : +SC.auto.toFixed(3), ppl: SC.ppl, eye: +EYE.toFixed(2)}; }, setScale: setScale, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
       press: function (c, v) { keys[c] = v; }, cand: function () { return [nW, nF]; }, wall: function (dx, dz, far) { return wallHit(P.x, P.z, dx, dz, far); }, wallFrom: function (ox, oz, dx, dz, far) { return wallHit(ox, oz, dx, dz, far); }, step: step} : null};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
