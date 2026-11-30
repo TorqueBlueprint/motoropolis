@@ -23,7 +23,7 @@
  function paPick(L){let s=0;for(const c of L)s+=c[1];let u=Math.random()*s;for(const c of L){u-=c[1];if(u<=0)return c}return L[0]}
  function paLive(o,scn){while(o){if(!o.visible)return 0;if(o===scn)return 1;if(!o.parent)return o.isScene?-1:-2;o=o.parent}return 0}
  // the HD mesh: the HD file's geometry and material (shared by everyone of that model), bound to this person's bones
- function paHDscene(key){return PA.hdP[key]||(PA.hdP[key]=X.ready1.then(()=>X.ld.loadAsync(ASSET_BASE+PCFG.levels.hd+key+'.glb')).then(g=>{let s=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!s)s=o});return s}).catch(e=>{console.warn('people HD',key,e);return null}))}
+ function paHDscene(key){return PA.hdP[key]||(PA.hdP[key]=PA.hdQ=Promise.resolve(PA.hdQ).catch(()=>{}).then(()=>X.ready1).then(()=>X.ld.loadAsync(ASSET_BASE+PCFG.levels.hd+key+'.glb')).then(g=>{let s=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!s)s=o});return s}).catch(e=>{console.warn('people HD',key,e);return null}))}
  function paHD(pa,on){if(on===pa.hdOn&&(!on||pa.hd))return;pa.hdOn=on;
   if(!on){if(pa.hd){pa.hd.visible=false;pa.sk.visible=true}return}
   if(pa.hd){pa.hd.visible=true;pa.sk.visible=false;return}
