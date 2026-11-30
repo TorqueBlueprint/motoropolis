@@ -11093,7 +11093,9 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
 
   /* every frame, from the city's placeCam (before people_anim's tick and the render) */
   function frame() {
-    var t = now(); if (t - frameAt < 4) return; frameAt = t;
+    var t = now(); if (t - frameAt < 4) return;
+    var gap = t - frameAt; frameAt = t;
+    if (gap > 2000 && gap < 6e5) peers.forEach(function (p) { p.heard += gap; });   /* our own tab stalled or was hidden: not their silence */
     if (!area || !area.live) return;
     var r = R3(), T = r && r.__on && r.__on.T; if (!T || !ensureRoot(T)) return;
     var pose = walk().pose(), k = area.k = pose ? pose.k : 1;
