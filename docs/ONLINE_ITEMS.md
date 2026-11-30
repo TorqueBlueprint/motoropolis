@@ -1,0 +1,148 @@
+# Motoropolis Online: items, inventory and needs (Season 1 design)
+
+> Status: design approved in principle by the owner (30 Nov 2026). Branch `wip-items`, Online only, not on main until approved.
+> Prices use the S1 economy (docs/ECONOMY_S1.md on wip-prices): currency TC, junior pay about 100 TC per day.
+
+## 1. Owner decisions
+
+| Question | Decision |
+|---|---|
+| Wear | **Parts last forever.** No wear, no breakdowns caused by items. |
+| Who fits parts | **Bolt-on parts: anyone, in their own garage. Advanced parts (real mechanical work): only a mechanic.** A player mechanic is paid for the labour; an NPC mechanic at the Repair Shop is the fallback, at a higher price. |
+| Food and drink | **Two bars, Food and Drink.** Players need to carry food and drink in their inventory; eating and drinking keeps energy up. |
+
+## 2. Core rule: every item is a real thing in a real place
+
+Each item instance has an owner, a location and a state. Nothing exists only on the client.
+
+| Location | Holds | Starting size |
+|---|---|---|
+| `fridge` (home) | food, drink | 12 slots |
+| `garage` (home) | car parts, tools, tyres | 20 slots, shelves can be upgraded |
+| `wardrobe` (home) | clothes, accessories | 30 slots |
+| `trunk` (owned car) | anything small, carried around | 6 slots |
+| `pocket` (player) | food, drink, phone-sized items | 4 slots |
+| `installed` (a car) | fitted parts, one per car slot | per car |
+| `market` | listed for sale (locked) | - |
+
+Players without a house start with `pocket` only; a rented room gives a small fridge (6) and no garage.
+Stackable items (drinks, food, oil) stack up to 10 per slot.
+
+## 3. Item catalogue (data, not code)
+
+One central table `item_catalog` (mirrored in `src/data/online/items.json`). Adding an item = adding a row.
+
+Fields: `id`, `name`, `kind` (food, drink, part, tool, clothing, furniture, collectible), `slot` (for parts: intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous), `fit` (`diy` or `mechanic`), `labour_h` (mechanic hours), `stack`, `price_tc`, `effects` (json), `fits` (car classes or `any`), `shop` (where it is sold), `rarity`.
+
+### 3.1 Starter list (about 30 items)
+
+Prices: food and drink at the daily-life scale (50% of real), performance parts at the asset scale (10% of real, like cars).
+
+**Food and drink (Supermarket, Gas station shop)**
+
+| Item | Food | Drink | Price |
+|---|---|---|---|
+| Water bottle 0.5 L / 17 oz | - | +25 | 1 TC |
+| Cola can 330 ml / 11 oz | - | +20 (+5 energy now) | 1 TC |
+| Coffee | - | +10 (+15 energy now) | 1 TC |
+| Energy drink | - | +15 (+25 energy now) | 2 TC |
+| Sandwich | +30 | - | 3 TC |
+| Burger meal | +55 | +15 | 5 TC |
+| Pizza (whole, 4 portions) | +35 each | - | 8 TC |
+| Fruit | +15 | +5 | 1 TC |
+| Ready meal (microwave, needs a house) | +60 | - | 4 TC |
+| Pack of 6 water bottles | 6 × water | | 4 TC |
+
+**Bolt-on parts, DIY in the garage (Auto Parts store)**
+
+| Item | Slot | Effect (applied in the drag sim) | Price |
+|---|---|---|---|
+| Cold-air intake | intake | +2% power | 45 TC |
+| Cat-back exhaust | exhaust | +3% power, louder | 120 TC |
+| ECU tune stage 1 | ecu | +8% power on turbo cars, +3% NA | 70 TC |
+| Lightweight wheels | weight | -15 kg / 33 lb | 180 TC |
+| Street tyres | tyres | grip 1.00 | 4 × S1 tyre price |
+| Sport tyres | tyres | grip 1.08 | ×1.6 |
+| Drag radials | tyres | grip 1.20 launch, worse cornering | ×2.2 |
+| Uprated brake pads | brakes | shorter stops | 25 TC |
+| Battery delete / lightweight battery | weight | -8 kg / 18 lb | 40 TC |
+
+**Advanced parts, mechanic only (Auto Parts store, fitted at the Repair Shop)**
+
+| Item | Slot | Labour | Effect | Price |
+|---|---|---|---|---|
+| Turbo upgrade (turbo cars) | turbo | 5 h | +18% power, more lag | 450 TC |
+| Turbo kit (NA cars) | turbo | 8 h | +35% power, adds lag | 600 TC |
+| ECU tune stage 2 (needs intake + exhaust) | ecu | 1.5 h | +12% on top of stage 1 | 110 TC |
+| Coilovers | suspension | 4 h | better launch and handling | 150 TC |
+| Performance clutch | clutch | 5 h | holds more torque, faster shifts | 90 TC |
+| Short-shift / sequential gearbox | gearbox | 7 h | faster shifts | 400 TC |
+| Nitrous kit (+ 1 refill) | nitrous | 3 h | +20% power for 6 s per refill | 160 TC; refill 12 TC |
+
+Labour: a player mechanic sets their own price within 40–90 TC/h; the NPC mechanic charges 90 TC/h. The labour goes to the player mechanic's wallet (game keeps a 5% fee).
+
+**Tools and garage**
+
+| Item | Use | Price |
+|---|---|---|
+| Basic toolbox | needed for any DIY fit | 25 TC |
+| Garage shelf | +10 garage slots | 60 TC |
+| Engine oil 5 L / 1.3 gal | cosmetic for now (no wear) | 15 TC |
+
+**Clothing (Clothing shop, later)**: tops, trousers, shoes, caps, jackets, 5–60 TC. Cosmetic only.
+
+Collectibles (events, milestones) and furniture come later (section 8).
+
+## 4. Food, Drink and Energy
+
+* Two bars, **Food** and **Drink**, 0–100. **Energy** is derived: the lower of the two, plus short boosts from coffee and energy drinks.
+* The bars drop only while the player is in the city or on a shift, not while offline, so casual players are not punished for days away:
+  * Food: -1 every 6 min online, -15 per shift.
+  * Drink: -1 every 4 min online, -20 per shift.
+* Below 25 in either bar: walk speed -20% and a warning. **Below 10: you cannot start a shift** until you eat or drink.
+* Eating and drinking: open the fridge at home, or use items from your pocket or trunk anywhere. Shops can also sell for immediate use.
+* New players start with 1 sandwich and 2 water bottles in their pocket.
+* Daily cost of staying fed: about 6–10 TC, so under 10% of a junior's pay. It is a habit and a sink, not a grind.
+
+## 5. Cars and parts
+
+* Each owned car has slots (intake, exhaust, ecu, turbo, tyres, brakes, suspension, clutch, gearbox, weight, nitrous). One part per slot.
+* **Look at the car:** the garage shows the car with a parts panel; each slot shows the fitted part or the stock part.
+* **DIY fit:** in your garage, with a basic toolbox, drag a bolt-on part from the garage shelf to the slot. Removing returns it to the garage.
+* **Mechanic fit:** take the car to the Repair Shop and create a work order with the part. A player mechanic on shift accepts it, does a short timed job (real time = labour hours ÷ 6, e.g. a 5 h turbo job takes 50 min) and is paid. If no player accepts within 15 min, the NPC mechanic does it at the NPC rate.
+* Fitted parts change the car's numbers (power, weight, grip, shift time). The **drag strip** uses them, so a tuned WRX beats a stock one. Rules: power gains multiply, capped at +60% over stock; stage 2 requires stage 1, intake and exhaust.
+* Parts stay with the car when the car is sold, or can be removed first.
+* Parts last forever (owner decision).
+
+## 6. Money flow
+
+* **Earn:** salary, labour as a mechanic, commissions in shops (salespeople), selling items and cars on the market, drag races with prizes, scrapping cars at the junkyard (used parts).
+* **Spend:** food and drink, fuel, parts, labour, clothing, garage shelves, house rent, market fees.
+* **Sinks** (to fight inflation, since parts don't wear): food and drink, fuel, a **5% market fee**, the 5% labour fee, NPC labour, nitrous refills, and later cosmetics and furniture.
+
+## 7. Market (phase 2)
+
+* Players list an item from garage, wardrobe or fridge with a price; the item is locked in `market` until sold or withdrawn.
+* Buying moves the item to the buyer's garage (or fridge/wardrobe by kind) and the money to the seller, minus 5%.
+* Price history per item (median of the last 20 sales) is shown on the listing.
+* Junkyard: scrapping a car gives 1–3 random used parts from that car's slots (stock or fitted).
+
+## 8. Later
+
+Collectibles from events (Christmas, races, city milestones), auctions for rare items, furniture for houses, weekly drag events with prizes, shop ownership for managers/CEOs.
+
+## 9. Server rules (Supabase)
+
+All changes through security-definer RPCs; the client never writes item rows.
+
+* Tables: `item_catalog`, `items` (instance: id, owner, item_id, qty, location, car_id, created_at), `player_needs` (food, drink, updated_at), `car_parts` (car_id, slot, item instance), `work_orders`, `market_listings`, `item_ledger` (append-only: buy, sell, eat, fit, remove, list, withdraw, scrap, grant).
+* RPCs: `buy_item`, `move_item`, `consume_item`, `fit_part_diy`, `remove_part`, `create_work_order`, `accept_work_order`, `complete_work_order`, `list_item`, `buy_listing`, `withdraw_listing`, `tick_needs`.
+* `tick_needs` computes decay from `updated_at` and time online on the server, never from client numbers.
+* Every money change also goes into the existing `ledger` (new kinds: `purchase_item`, `labour`, `market_sale`, `market_fee`).
+* Rate limits as in `save_position`.
+
+## 10. Phases
+
+1. **For launch (12 Dec):** catalogue, inventory (pocket, fridge, garage, trunk), Supermarket and Auto Parts shops, Food and Drink bars, DIY bolt-on parts, parts changing the car's numbers.
+2. **Right after:** mechanic work orders (player and NPC), market between players, junkyard used parts.
+3. **Later:** clothing shop, collectibles, auctions, furniture, race prizes.
