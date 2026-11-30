@@ -1,5 +1,5 @@
 {
-  "subs": 149,
+  "subs": 150,
   "updated": "2026-11-30",
   "names": [
     "Colin Theo",
@@ -54,7 +54,8 @@
     "NhcZK",
     "Mzxtrix-9",
     "woodsfamilyadventures552",
-    "sethmilligan3529"
+    "sethmilligan3529",
+    "AdenKahrs"
   ],
   "roles": {
     "didianniee3": "lawyer",
@@ -73,7 +74,8 @@
     "woodsfamilyadventures552": "mechanic",
     "GyoWX": "pilot",
     "sethmilligan3529": "mechanic",
-    "Mzxtrix-9": "pilot"
+    "Mzxtrix-9": "pilot",
+    "AdenKahrs": "mechanic"
   },
   "locked": {
     "aceplayes8292": "supermarketceo"
@@ -81,6 +83,9 @@
   "homes": {
     "PayolGamer": {
       "model": "f150raptor"
+    },
+    "AdenKahrs": {
+      "model": "f40"
     }
   }
 }
