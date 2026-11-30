@@ -3776,9 +3776,12 @@ if (typeof window !== 'undefined') window.makeAnims = makeAnims;
   if(pa.hdLoading)return;pa.hdLoading=true;paHDscene(pa.key).then(src=>{if(!src)return;const by={};pa.root.traverse(o=>{if(o.isBone)by[o.name]=o});const bones=src.skeleton.bones.map(b=>by[b.name]);if(bones.some(b=>!b))return console.warn('people HD bones',pa.key);
    const m=new T.SkinnedMesh(src.geometry,src.material);m.name='hd';m.position.copy(pa.sk.position);m.quaternion.copy(pa.sk.quaternion);m.scale.copy(pa.sk.scale);m.castShadow=pa.sk.castShadow;m.receiveShadow=pa.sk.receiveShadow;
    m.bind(new T.Skeleton(bones,src.skeleton.boneInverses),pa.sk.bindMatrix);paSphere(m);pa.sk.parent.add(m);pa.hd=m;m.visible=pa.hdOn;pa.sk.visible=!pa.hdOn}).finally(()=>{pa.hdLoading=false})}
- function paAttach(pa){const c=PA.lib.attach(pa.root,{female:pa.female});if(!c)return;pa.ctl=c;
-  // the old pose code is no longer needed for this person
+ function paAttach(pa){
+  // the old walk clip is no longer needed; back to the rest pose first (the retarget reads the hips' current transform:
+  // the same rest for every clone of a model = one shared set of baked clips, and the feet on the ground)
   for(const ud of[pa.g.userData,pa.outer&&pa.outer.userData])if(ud&&ud.mix){ud.mix.stopAllAction();ud.mix=null}
+  if(pa.g.userData.rest)for(const[b,q,p]of pa.g.userData.rest){b.quaternion.copy(q);b.position.copy(p)}
+  const c=PA.lib.attach(pa.root,{female:pa.female});if(!c)return;pa.ctl=c;
   c.loco(0,{fade:0})}
  // state for one person this frame (cheap; the mixer itself updates at the person's rate)
  function paState(pa,dt){const c=pa.ctl,sc=pa.ws;
