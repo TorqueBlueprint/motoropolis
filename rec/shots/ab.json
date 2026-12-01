@@ -10,39 +10,36 @@
    "name": "mechanic",
    "dur": 7.0,
    "follow": {
-    "ped": "mechanic",
-    "phi": 0.5,
-    "pitch": 0.1,
-    "dist": 4.2,
-    "ty": 1.1,
-    "sweep": -0.5,
-    "fov": 45
+    "phi": 0.6,
+    "pitch": 0.22,
+    "dist": 6.0,
+    "sweep": -0.4,
+    "fov": 40,
+    "ped": "mechanic"
    }
   },
   {
-   "name": "civ1",
+   "name": "civ_man",
    "dur": 7.0,
    "follow": {
-    "ped": "^(?!.*(mechanic|tire|pit|assembly|crusher|dismantl|warehouse|bus|parts van|station|taxi|train|market vendor|detective|inspector|fire|salesman|cashier|event|real estate|receptionist|shopkeeper|fuel|parking|wash|homeless|newspaper|reporter|architect|clerk|judge|lawyer|mayor|manager|ceo|weighbridge|ranger|police|security|garbage|crane|dispatcher|toll|tow)).*$",
-    "phi": 0.5,
-    "pitch": 0.1,
-    "dist": 4.2,
-    "ty": 1.1,
-    "sweep": -0.5,
-    "fov": 45
+    "phi": 0.6,
+    "pitch": 0.22,
+    "dist": 6.0,
+    "sweep": -0.4,
+    "fov": 40,
+    "ped": "civ:0"
    }
   },
   {
-   "name": "civ2",
+   "name": "civ_woman",
    "dur": 7.0,
    "follow": {
-    "ped": "^(?!.*(mechanic|tire|pit|assembly|crusher|dismantl|warehouse|bus|parts van|station|taxi|train|market vendor|detective|inspector|fire|salesman|cashier|event|real estate|receptionist|shopkeeper|fuel|parking|wash|homeless|newspaper|reporter|architect|clerk|judge|lawyer|mayor|manager|ceo|weighbridge|ranger|police|security|garbage|crane|dispatcher|toll|tow)).*$",
-    "phi": -0.5,
-    "pitch": 0.1,
-    "dist": 4.2,
-    "ty": 1.1,
-    "sweep": 0.5,
-    "fov": 45
+    "phi": -0.6,
+    "pitch": 0.22,
+    "dist": 6.0,
+    "sweep": 0.4,
+    "fov": 40,
+    "ped": "civ:1"
    }
   }
  ]
