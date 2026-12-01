@@ -1,0 +1,12 @@
+{
+ "title": "A/B people test (record once normal, once with &people=v2)",
+ "light": "dia",
+ "warmup": 200,
+ "hide": ["Hunter-is-gay-af"],
+ "shots": [
+  {"name": "mechanic", "dur": 7.0, "follow": {"ped": "mechanic", "phi": 0.5, "pitch": 0.1, "dist": 4.2, "ty": 1.1, "sweep": -0.5, "fov": 45}},
+  {"name": "civ1", "dur": 7.0, "follow": {"ped": "^$", "phi": 0.5, "pitch": 0.1, "dist": 4.2, "ty": 1.1, "sweep": -0.5, "fov": 45}},
+  {"name": "civ2", "dur": 7.0, "follow": {"ped": "^$", "phi": -0.5, "pitch": 0.1, "dist": 4.2, "ty": 1.1, "sweep": 0.5, "fov": 45}},
+  {"name": "civ3", "dur": 7.0, "follow": {"ped": "^$", "phi": 0.5, "pitch": 0.1, "dist": 4.2, "ty": 1.1, "sweep": -0.5, "fov": 45}}
+ ]
+}
