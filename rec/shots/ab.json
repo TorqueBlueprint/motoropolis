@@ -8,7 +8,7 @@
  "shots": [
   {
    "name": "mechanic",
-   "dur": 7.0,
+   "dur": 10.6,
    "follow": {
     "phi": 0.6,
     "pitch": 0.22,
@@ -20,7 +20,7 @@
   },
   {
    "name": "civ_man",
-   "dur": 7.0,
+   "dur": 4.0,
    "follow": {
     "phi": 0.6,
     "pitch": 0.22,
@@ -32,7 +32,7 @@
   },
   {
    "name": "civ_woman",
-   "dur": 7.0,
+   "dur": 11.0,
    "follow": {
     "phi": -0.6,
     "pitch": 0.22,
