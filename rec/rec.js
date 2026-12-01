@@ -54,7 +54,8 @@
   }
   // camera for a shot: {cam:{from:{tx,tz,yaw,pitch,dist,fov},to:{...},ease:true}} or {follow:{glb,phi,pitch,dist,sweep}}
   // or {follow:{mayor:true,phi,pitch,dist,sweep,at}}: Mayor TorqueBlueprint (window.__MAYOR, world/mayor.js); at = seconds into his loop at the shot start
-  function camAt(S, t, st) {
+  function camAt(S, t, st) { try { const o = camAt0(S, t, st); st.lc = o; return o } catch (e) { if (st.lc) return st.lc; throw e } }
+  function camAt0(S, t, st) {
     const u = S.dur ? t / S.dur : 0;
     if (S.follow && S.follow.drag && window.__DRAG) { const q = window.__DRAG.pos(S.follow.lane || 0); if (q) { const f = S.follow; if (st.ya == null) st.ya = q.a; let da = q.a - st.ya; while (da > PI) da -= 2 * PI; while (da < -PI) da += 2 * PI; st.ya += da * .08; const ph = (f.phi || 0) + (f.sweep || 0) * (u - .5); return { tx: q.x, tz: q.z, ty: f.ty || 0, yaw: PI / 2 - (st.ya + ph), pitch: f.pitch || .3, dist: f.dist || 12, fov: f.fov || 50 } } }
     if (S.dragCam && window.__DRAG) { const a = Object.assign({}, window.__DRAG.cam(S.dragCam.from || S.dragCam), S.dragCam.fromOv || {}), b = Object.assign({}, window.__DRAG.cam(S.dragCam.to || S.dragCam.from || S.dragCam), S.dragCam.toOv || {}), k = S.dragCam.ease === false ? u : E(u); const o = {}; for (const key of ['tx', 'tz', 'ty', 'yaw', 'pitch', 'dist', 'fov']) o[key] = L(a[key] || 0, b[key] ?? a[key] ?? 0, k); return o }
