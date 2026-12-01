@@ -1,0 +1,14 @@
+<!doctype html><html><body>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+const fbx=await new FBXLoader().loadAsync(new URLSearchParams(location.search).get('f')||'mec2.fbx');
+const info={anims:fbx.animations.map(a=>[a.name,a.duration,a.tracks.length]),meshes:[]};
+fbx.animations=[];
+fbx.traverse(m=>{if(m.isMesh){const x=[].concat(m.material)[0];info.meshes.push([m.name,m.isSkinnedMesh,m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3,Object.keys(m.geometry.attributes),x.type,x.map&&x.map.image&&[x.map.image.width,x.map.image.height],x.color&&x.color.getHexString(),m.skeleton&&m.skeleton.bones.length]);
+  m.material=new THREE.MeshStandardMaterial({roughness:0.9,metalness:0,side:THREE.DoubleSide,name:'mec_v2'});}});
+fbx.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(fbx,true);info.box=[b.min.toArray(),b.max.toArray()];info.root=[fbx.scale.toArray(),fbx.children.map(c=>[c.type,c.name,c.scale.toArray()])];
+const ab=await new GLTFExporter().parseAsync(fbx,{binary:true,onlyVisible:false});
+window.out=Array.from(new Uint8Array(ab));window.info=info;window.done=1;
+</script></body></html>
