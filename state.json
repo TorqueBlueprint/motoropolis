@@ -67,7 +67,7 @@
     "Destroyer_player713": "police",
     "KurtisWiseman-j1l2m": "towtruckdriver",
     "Blingblingman123": "washattendant",
-    "A-JayandDV2vlogs": "mechanic",
+    "A-JayandDV2vlogs": "elf",
     "serenitiser": "bus",
     "BebianoMier": "elf",
     "ilovedaisies-e9": "elf",
@@ -80,7 +80,8 @@
     "PayolGamer": "mechanic"
   },
   "locked": {
-    "aceplayes8292": "supermarketceo"
+    "aceplayes8292": "supermarketceo",
+    "A-JayandDV2vlogs": "elf"
   },
   "homes": {
     "PayolGamer": {
