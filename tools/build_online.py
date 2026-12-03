@@ -106,7 +106,7 @@ econ = econ.replace("/*@@SPECS@@*/null", json.dumps(spec, separators=(",", ":"))
 # multiplayer (src/online/players.js): the MID people loader and builder from inside make3D (other players' avatars
 # are made exactly like the city's people, so people_anim.js animates them and swaps the nearest to HD)
 s = sub(s, "return{__on:{", "return{__pl:{job:typeof jobScene==='function'?jobScene:null,person:typeof personJob==='function'?personJob:null,"
-        "ok:()=>!!(X&&X.ld&&X.SUc)},__on:{")
+        "ok:()=>!!(X&&X.ld&&X.SUc),car:(g,col)=>{const cm=MODELS.find(q=>q.glb===g);return carMesh({kind:'car',len:cm?cm.len:32,wid:cm?cm.wid:15,color:col||'#c81d25',m:cm||{}},{hd:1})}},__on:{")
 js = rd("online.js")
 assert "</script" not in js.lower()
 assert s.endswith("</script></body></html>")  # the city script text also contains "</body></html>": append at the very end

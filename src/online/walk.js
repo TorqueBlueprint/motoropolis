@@ -21,7 +21,7 @@
      they sign in), and the view starts in third person behind the player's own avatar. V switches first / third person. */
   var FREE = qs.get('tp') === '1';
   var GKEY = 'mtp-online-pos-guest';
-  var TP = {on: FREE, o: null, loading: false, d: 0, h: 0, lx: 1e9, lz: 1e9};
+  var TP = {on: FREE, o: null, loading: false, d: 0, h: 0, lx: 1e9, lz: 1e9, far: 3.6, piv: 1.5, hide: false};
   // Body and movement in real metres. Each scene is built at its own scale (the city in metres; the interiors at about
   // 1.5x, the house's furniture at about 2.5x), so every value below is multiplied by SC.k = scene units per metre.
   var REAL = {eye: 1.66, rad: .32, step: .5, knee: .55, chest: 1.35, walk: 4.2, run: 8.5, inWalk: .72, grav: 18, jump: 5, near: .1};
@@ -80,7 +80,7 @@
   }
   /* third person: the camera sits behind and above the head along the view direction, pulled in when a wall is between */
   function tpCam(camera) {
-    var k = SC.k, piv = P.y + 1.5 * k, want = 3.6 * k, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
+    var k = SC.k, piv = P.y + TP.piv * k, want = TP.far * k, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
     var nx = Math.sin(P.yaw), nz = Math.cos(P.yaw), d = want;
     while (d > .7 * k && rayWalls(P.x, piv, P.z, nx, nz, d * cp + .3 * k)) d -= .45 * k;
     TP.d = d < TP.d || !TP.d ? d : TP.d + (d - TP.d) * .12;
@@ -90,7 +90,7 @@
   /* the player's own body: the city's civil man (current model), built like the city's people, so people_anim.js
      gives it the idle / walk / run blend from its ground speed; it turns toward where it moves */
   function tpAvatar() {
-    if (!TP.on) { if (TP.o) TP.o.visible = false; return; }
+    if (!TP.on || TP.hide) { if (TP.o) TP.o.visible = false; return; }
     if (!TP.o) {
       var pl = R3 && R3.__pl;
       if (TP.loading || !pl || !pl.job || !pl.person || !pl.ok()) return;
@@ -698,7 +698,7 @@
     /* read-only pose for players.js (multiplayer): feet position in scene units, the interior (or null), its scale */
     pose: function () { return FP.on ? {x: P.x, y: P.y, z: P.z, yaw: P.yaw, place: inside, door: door ? {x: door.x, z: door.z} : null, k: SC.k, paused: !!FP.paused} : null; },
     // test hooks (?mock=1 on localhost): teleport, enter, state
-    _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
+    _dbg: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {P: P, TP: TP, rayWalls: function (x, y, z, dx, dz, far) { return rayWalls(x, y, z, dx, dz, far); }, at: function (x, z, yaw) { P.x = x; P.z = z; if (yaw != null) P.yaw = yaw; candT = 0; refreshCand(true); P.y = groundAt(x, z, baseGround(x, z), 3); findDoor(); },
       enter: enter, leave: leave, near: function () { return near; }, inside: function () { return inside; }, spawn: function () { return stationSpawn(); }, scale: function () { return {k: +SC.k.toFixed(3), src: SC.src, auto: SC.auto == null ? null : +SC.auto.toFixed(3), ppl: SC.ppl, eye: +EYE.toFixed(2)}; }, setScale: setScale, keys: keys, resume: function () { ui.pause.hidden = true; FP.paused = false; },
       press: function (c, v) { keys[c] = v; }, cand: function () { return [nW, nF]; }, wall: function (dx, dz, far) { return wallHit(P.x, P.z, dx, dz, far); }, wallFrom: function (ox, oz, dx, dz, far) { return wallHit(ox, oz, dx, dz, far); }, step: step} : null};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
