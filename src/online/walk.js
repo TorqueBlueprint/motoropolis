@@ -52,7 +52,7 @@
   var P = {x: 0, z: 0, y: 0, yaw: 0, pitch: 0, vy: 0, ground: true}; // feet position (metres), heading
   var FP = {on: false, place: placeCam, paused: false};
   window.__ONFP = FP;
-  var inside = null, door = null;   // interior type while inside; door = {x, z, yaw} where we went in
+  var inside = null, door = null, roomReady = false, lastIn = null;   // interior type while inside; door = {x, z, yaw} where we went in
   var own = false, nearOwn = false; /* inside / near the player's own home (gps.js: the address door), not a resident's */
   var keys = {}, joy = {x: 0, y: 0, id: null}, look = {id: null, x: 0, y: 0}, runT = false;
   var candT = 0, candAt = {x: 1e9, z: 1e9, root: null};
@@ -69,13 +69,22 @@
   // ------------------------------------------------------------------ camera (called from the city's placeCam)
   function placeCam(camera, mode) {
     if (!FP.on || !T) return false;
-    var wantIn = !!inside;
-    if ((mode === 'in') !== wantIn) return false;      // during the fade into / out of a building: city camera
+    /* entering: the city keeps the player's view until the room is shown, and the first room frame already has the
+       player in it (no city overview camera, no empty room). Leaving: the last room view holds until the city is back */
+    var inMode = mode === 'in';
+    if (inside && inMode && !roomReady) placeInRoom();
+    if (!inside && inMode) {
+      if (!lastIn) return false;
+      camera.position.copy(lastIn.p); camera.quaternion.copy(lastIn.q); camera.updateMatrixWorld();
+      if (TP.o) TP.o.visible = false;
+      return true;
+    }
     if (camera.fov !== 70 || camera.near !== NEAR) { camera.fov = 70; camera.near = NEAR; camera.updateProjectionMatrix(); }
     camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, P.yaw, 0);
     if (TP.on) tpCam(camera); else camera.position.set(P.x, P.y + EYE, P.z);
     camera.updateMatrixWorld();
-    tpAvatar();
+    if (inside && inMode) { if (!lastIn) lastIn = {p: camera.position.clone(), q: camera.quaternion.clone()}; else { lastIn.p.copy(camera.position); lastIn.q.copy(camera.quaternion); } }
+    tpAvatar(inMode);
     return true;
   }
   /* third person: the camera sits behind and above the head along the view direction, pulled in when a wall is between */
@@ -89,7 +98,7 @@
   }
   /* the player's own body: the city's civil man (current model), built like the city's people, so people_anim.js
      gives it the idle / walk / run blend from its ground speed; it turns toward where it moves */
-  function tpAvatar() {
+  function tpAvatar(inMode) {
     if (!TP.on || TP.hide) { if (TP.o) TP.o.visible = false; return; }
     if (!TP.o) {
       var pl = R3 && R3.__pl;
@@ -101,7 +110,7 @@
       }).catch(function () { TP.loading = false; });
       return;
     }
-    var sc = rootScene(); if (!sc) return;
+    var sc = inMode ? (ON.cur() && ON.cur().scene) : R3.scene; if (!sc) return;
     if (TP.o.parent !== sc) { if (TP.o.parent) TP.o.parent.remove(TP.o); sc.add(TP.o); TP.lx = 1e9; }
     var dx = P.x - TP.lx, dz = P.z - TP.lz;
     if (Math.abs(dx) < 2 * SC.k && Math.abs(dz) < 2 * SC.k && dx * dx + dz * dz > 1e-6 * SC.k) {
@@ -329,10 +338,17 @@
     own = t === 'home' && !!mine;
     if (own && window.__ONHM) window.__ONHM.want('@me');
     door = {x: P.x, z: P.z, yaw: P.yaw, y: P.y};
-    inside = t; R3.enterIn(t); candT = 0; nW = nF = 0;
-    var wait = function () { // after the fade: stand in the room near the city camera's usual spot, facing in
-      if (!FP.on || inside !== t) return;
+    inside = t; roomReady = false; R3.enterIn(t); candT = 0; nW = nF = 0;
+    var wait = function () {
+      if (!FP.on || inside !== t || roomReady) return;
       if (R3.mode() !== 'in') { R3.enterIn(t); setTimeout(wait, 60); return; }   /* enterIn is ignored while the last fade is still running: ask again */
+      placeInRoom();
+    };
+    setTimeout(wait, 60);
+  }
+  /* once the room is shown: stand in it near the city camera's usual spot, facing in (from the first room frame) */
+  function placeInRoom() {
+      var t = inside; roomReady = true;
       var cur = ON.cur(), h = cur && cur.home || {tx: 0, tz: 0, yaw: 0};
       measureScale(t);
       [1500, 4000, 8000].forEach(function (ms) { setTimeout(function () { if (FP.on && inside === t) measureScale(t); }, ms); });
@@ -341,8 +357,6 @@
       P.x = (h.tx || 0) - fx * 6; P.z = (h.tz || 0) - fz * 6; P.y = 0;
       refreshCand(true); freeSpot();
       findDoor(); save(true);
-    };
-    setTimeout(wait, 60);
   }
   // the room's standing spot can fall inside a shelf, a car or a desk: the nearest point (rings of 0.5 m, up to 8 m)
   // on the floor with nothing within reach
@@ -363,7 +377,7 @@
   }
   function leave(noFade) {
     if (!inside) return;
-    inside = null; own = false; nW = nF = 0; candT = 0;
+    inside = null; own = false; nW = nF = 0; candT = 0; roomReady = false;
     measureScale('city');
     exitRoom(0);
     if (door) { P.x = door.x; P.z = door.z; P.yaw = door.yaw + Math.PI; P.y = door.y; P.vy = 0; P.ground = true; door = null; }
