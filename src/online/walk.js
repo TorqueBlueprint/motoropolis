@@ -107,7 +107,7 @@
     if (Math.abs(dx) < 2 * SC.k && Math.abs(dz) < 2 * SC.k && dx * dx + dz * dz > 1e-6 * SC.k) {
       var want = Math.atan2(-dx, -dz), a = want - TP.h;
       a = Math.atan2(Math.sin(a), Math.cos(a)); TP.h += a * .2;
-    } else if (TP.lx === 1e9) TP.h = P.yaw;
+    } else if (Math.abs(dx) >= 2 * SC.k || Math.abs(dz) >= 2 * SC.k) TP.h = P.yaw;
     TP.lx = P.x; TP.lz = P.z;
     TP.o.visible = true; TP.o.position.set(P.x, P.y, P.z); TP.o.rotation.y = TP.h + Math.PI;
     if (TP.o.scale.x !== SC.k) TP.o.scale.setScalar(SC.k);
