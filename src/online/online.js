@@ -24,6 +24,7 @@
   var CONFIGURED = GOOGLE_CLIENT_ID !== 'GOOGLE_CLIENT_ID_HERE' && /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
+  var FREE = qs.get('tp') === '1';   /* TEST ONLY: guests can walk the city without signing in (walk.js) */
   var NOT_OPEN = 'Sign-in is not open yet: the Mayor is still setting it up. Check back soon!';
   var GIS_FAIL = 'Could not load Google sign-in. Check your connection (or an ad/script blocker) and reload the page.';
 
@@ -166,7 +167,7 @@
       b.append(avatar('', S.profile && S.profile.avatar_url, name), el('b', null, money(S.balance)));
       b.addEventListener('click', function () { panel.hidden ? openPanel() : closePanel(); });
       top.append(playButton('top'), b);
-    } else { if (MOCK) top.append(playButton('top')); top.append(signInButton('top')); }
+    } else { if (MOCK || FREE) top.append(playButton('top')); top.append(signInButton('top')); }
   }
   // on-foot play mode (walk.js): signed-in players, and everyone in demo mode (?mock=1)
   function playButton(where) {

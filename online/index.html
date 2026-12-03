@@ -9870,6 +9870,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   var CONFIGURED = GOOGLE_CLIENT_ID !== 'GOOGLE_CLIENT_ID_HERE' && /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
+  var FREE = qs.get('tp') === '1';   /* TEST ONLY: guests can walk the city without signing in (walk.js) */
   var NOT_OPEN = 'Sign-in is not open yet: the Mayor is still setting it up. Check back soon!';
   var GIS_FAIL = 'Could not load Google sign-in. Check your connection (or an ad/script blocker) and reload the page.';
 
@@ -10012,7 +10013,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       b.append(avatar('', S.profile && S.profile.avatar_url, name), el('b', null, money(S.balance)));
       b.addEventListener('click', function () { panel.hidden ? openPanel() : closePanel(); });
       top.append(playButton('top'), b);
-    } else { if (MOCK) top.append(playButton('top')); top.append(signInButton('top')); }
+    } else { if (MOCK || FREE) top.append(playButton('top')); top.append(signInButton('top')); }
   }
   // on-foot play mode (walk.js): signed-in players, and everyone in demo mode (?mock=1)
   function playButton(where) {
@@ -10964,6 +10965,11 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   var qs = new URLSearchParams(location.search);
   var MOCK = qs.get('mock') === '1';
   var LSKEY = 'mtp-online-pos-mock';
+  /* TEST ONLY (?tp=1): anyone can walk without signing in (guest position kept in this browser, no money or jobs until
+     they sign in), and the view starts in third person behind the player's own avatar. V switches first / third person. */
+  var FREE = qs.get('tp') === '1';
+  var GKEY = 'mtp-online-pos-guest';
+  var TP = {on: FREE, o: null, loading: false, d: 0, h: 0, lx: 1e9, lz: 1e9};
   // Body and movement in real metres. Each scene is built at its own scale (the city in metres; the interiors at about
   // 1.5x, the house's furniture at about 2.5x), so every value below is multiplied by SC.k = scene units per metre.
   var REAL = {eye: 1.66, rad: .32, step: .5, knee: .55, chest: 1.35, walk: 4.2, run: 8.5, inWalk: .72, grav: 18, jump: 5, near: .1};
@@ -11005,7 +11011,8 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function online() { return window.MTPOnline || null; }
-  function canPlay() { var o = online(); return !!(o && (o.get().mock || o.get().user)); }
+  function canPlay() { var o = online(); return !!(o && (o.get().mock || o.get().user || FREE)); }
+  function guest(st) { return !!(FREE && st && !st.mock && !st.token); }
 
   // ------------------------------------------------------------------ camera (called from the city's placeCam)
   function placeCam(camera, mode) {
@@ -11013,10 +11020,45 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     var wantIn = !!inside;
     if ((mode === 'in') !== wantIn) return false;      // during the fade into / out of a building: city camera
     if (camera.fov !== 70 || camera.near !== NEAR) { camera.fov = 70; camera.near = NEAR; camera.updateProjectionMatrix(); }
-    camera.position.set(P.x, P.y + EYE, P.z);
     camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, P.yaw, 0);
+    if (TP.on) tpCam(camera); else camera.position.set(P.x, P.y + EYE, P.z);
     camera.updateMatrixWorld();
+    tpAvatar();
     return true;
+  }
+  /* third person: the camera sits behind and above the head along the view direction, pulled in when a wall is between */
+  function tpCam(camera) {
+    var k = SC.k, piv = P.y + 1.5 * k, want = 3.6 * k, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
+    var nx = Math.sin(P.yaw), nz = Math.cos(P.yaw), d = want;
+    while (d > .7 * k && rayWalls(P.x, piv, P.z, nx, nz, d * cp + .3 * k)) d -= .45 * k;
+    TP.d = d < TP.d || !TP.d ? d : TP.d + (d - TP.d) * .12;
+    var y = piv - sp * TP.d + .25 * k;
+    camera.position.set(P.x + nx * cp * TP.d, Math.max(P.y + .35 * k, y), P.z + nz * cp * TP.d);
+  }
+  /* the player's own body: the city's civil man (current model), built like the city's people, so people_anim.js
+     gives it the idle / walk / run blend from its ground speed; it turns toward where it moves */
+  function tpAvatar() {
+    if (!TP.on) { if (TP.o) TP.o.visible = false; return; }
+    if (!TP.o) {
+      var pl = R3 && R3.__pl;
+      if (TP.loading || !pl || !pl.job || !pl.person || !pl.ok()) return;
+      TP.loading = true;
+      pl.job('p_young_man_civil').then(function (src) {
+        TP.loading = false; if (TP.o) return;
+        var o = new T.Group(); o.name = 'me'; o.userData.noHit = true; o.add(pl.person(src, 'p_young_man_civil')); TP.o = o;
+      }).catch(function () { TP.loading = false; });
+      return;
+    }
+    var sc = rootScene(); if (!sc) return;
+    if (TP.o.parent !== sc) { if (TP.o.parent) TP.o.parent.remove(TP.o); sc.add(TP.o); TP.lx = 1e9; }
+    var dx = P.x - TP.lx, dz = P.z - TP.lz;
+    if (Math.abs(dx) < 2 * SC.k && Math.abs(dz) < 2 * SC.k && dx * dx + dz * dz > 1e-6 * SC.k) {
+      var want = Math.atan2(-dx, -dz), a = want - TP.h;
+      a = Math.atan2(Math.sin(a), Math.cos(a)); TP.h += a * .2;
+    } else if (TP.lx === 1e9) TP.h = P.yaw;
+    TP.lx = P.x; TP.lz = P.z;
+    TP.o.visible = true; TP.o.position.set(P.x, P.y, P.z); TP.o.rotation.y = TP.h + Math.PI;
+    if (TP.o.scale.x !== SC.k) TP.o.scale.setScalar(SC.k);
   }
   function syncCityCam() { // keeps the city's own camera state near the player: fog, shadows, labels and level of detail follow
     var c = R3 && R3.cam; if (!c || inside) return;
@@ -11305,7 +11347,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
   function loadPos() {
     var o = online(), st = o && o.get();
     if (!st) return Promise.resolve(null);
-    if (st.mock) { try { var j = JSON.parse(localStorage.getItem(LSKEY) || 'null'); return Promise.resolve(j && isFinite(j.x) && isFinite(j.z) ? j : null); } catch (e) { return Promise.resolve(null); } }
+    if (st.mock || guest(st)) { try { var j = JSON.parse(localStorage.getItem(st.mock ? LSKEY : GKEY) || 'null'); return Promise.resolve(j && isFinite(j.x) && isFinite(j.z) ? j : null); } catch (e) { return Promise.resolve(null); } }
     if (!st.token) return Promise.resolve(null);
     return fetch(SB_URL + '/rest/v1/rpc/get_position', {method: 'POST', headers: {apikey: o.key, Authorization: 'Bearer ' + st.token, 'Content-Type': 'application/json'}, body: '{}'})
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -11318,7 +11360,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     var pos = inside && door ? door : P;  // inside a building: the door we came in by (+ which building)
     var d = {p_x: +pos.x.toFixed(2), p_z: +pos.z.toFixed(2), p_yaw: +(((P.yaw % 6.2832) + 6.2832) % 6.2832).toFixed(3), p_place: place()};
     var sig = JSON.stringify(d); if (sig === lastSaved) return;
-    if (st.mock) { try { localStorage.setItem(LSKEY, JSON.stringify({x: d.p_x, z: d.p_z, yaw: d.p_yaw, place: d.p_place})); lastSaved = sig; } catch (e) { /* ignore */ } return; }
+    if (st.mock || guest(st)) { try { localStorage.setItem(st.mock ? LSKEY : GKEY, JSON.stringify({x: d.p_x, z: d.p_z, yaw: d.p_yaw, place: d.p_place})); lastSaved = sig; } catch (e) { /* ignore */ } return; }
     if (!st.token) return;
     var now = Date.now(); if (now - lastSaveAt < 5200 && !force) return; // the server ignores writes within 5 s anyway
     lastSaveAt = now; lastSaved = sig;
@@ -11370,6 +11412,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
     save(true);
     if (inside) leave(true);
     FP.on = false; FP.paused = false; FP.held = false;
+    if (TP.o) { TP.o.visible = false; if (TP.o.parent) TP.o.parent.remove(TP.o); }
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ignore */ }
     document.documentElement.classList.remove('onfp');
     showUI(false);
@@ -11437,6 +11480,7 @@ if(location.hostname==='localhost')window.__SIM={step:(n,dt)=>{for(let i=0;i<n;i
       if (!FP.on || FP.held) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (FP.paused) stop(); else pauseNow(); return; }
+      if (FREE && e.code === 'KeyV') { e.preventDefault(); TP.on = !TP.on; TP.d = 0; toast(TP.on ? 'Third-person view' : 'First-person view'); return; }
       if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!FP.paused) useDoor(); return; }
       if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right))$/.test(e.code)) { keys[e.code] = true; e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
